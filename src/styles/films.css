@@ -155,6 +155,19 @@ button, video { font: inherit; }
 .chapters button span:first-child, .chapters time { color: var(--ink-mute); font-size: 0.67rem; font-variant-numeric: tabular-nums; }
 .chapters button span:nth-child(2) { font-family: var(--serif); font-size: 0.94rem; }
 
+.home-notes { border-top: 1px solid var(--line); }
+.home-intro > p { margin: 0; color: var(--ink-soft); font-family: var(--serif); font-size: 1.05rem; line-height: 1.6; }
+.download-button { display: inline-flex; align-items: baseline; gap: 1rem; margin-top: 1.5rem; padding: 0.85rem 1.2rem; border: 1px solid var(--ink); color: var(--ink); font-size: 0.8rem; text-decoration: none; transition: background-color 160ms ease-out, color 160ms ease-out; }
+.download-button::before { content: "↓"; }
+.download-button:hover, .download-button:focus-visible { background: var(--ink); color: var(--paper); }
+.download-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.download-meta { color: inherit; opacity: 0.7; font-size: 0.67rem; letter-spacing: 0.08em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.home-grid ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.home-grid ol li { position: relative; padding: 0.6rem 0 0.6rem 1.6rem; border-bottom: 1px solid var(--line); color: var(--ink-soft); font-family: var(--serif); font-size: 0.94rem; line-height: 1.55; counter-increment: step; }
+.home-grid ol li::before { content: counter(step); position: absolute; left: 0; top: 0.78rem; color: var(--ink-mute); font-family: var(--sans); font-size: 0.67rem; font-variant-numeric: tabular-nums; }
+.home-grid strong { color: var(--ink); font-weight: 500; }
+.home-grid code { font-size: 0.82em; overflow-wrap: anywhere; }
 .story-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: clamp(2.5rem, 7vw, 8rem); max-width: 76rem; }
 .synopsis { font-family: var(--serif); font-size: clamp(1.05rem, 1.6vw, 1.3rem); line-height: 1.65; }
 .synopsis p:first-child { margin-top: 0; }
@@ -194,6 +207,7 @@ button, video { font: inherit; }
   .making-notes, .story-notes { padding: 3.5rem 1rem; }
   .making-notes > header, .story-notes > header { display: block; margin-bottom: 2.5rem; }
   .making-notes > header > p:last-child { margin-top: 1.5rem; }
+  .home-intro { margin-top: 1.5rem; }
   .notes-grid, .story-grid { grid-template-columns: 1fr; }
   .chapters { margin-top: 1rem; }
   .museum-footer { padding-inline: 1rem; }

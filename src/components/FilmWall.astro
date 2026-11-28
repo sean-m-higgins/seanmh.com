@@ -1,4 +1,6 @@
 ---
+import { statSync } from "node:fs";
+import { join } from "node:path";
 import TheaterSwitch from "./TheaterSwitch.astro";
 import { films, filmPath, formatDuration, type Film } from "../content/films";
 
@@ -10,6 +12,9 @@ const next = films[(index + 1) % films.length];
 const number = String(index + 1).padStart(2, "0");
 const total = String(films.length).padStart(2, "0");
 const media = `/films/${film.slug}`;
+const download = film.kind === "loop"
+  ? { mb: (statSync(join(process.cwd(), "public", `${film.slug}.mp4`)).size / 1e6).toFixed(1), url: new URL(`${media}.mp4`, Astro.site).href }
+  : null;
 ---
 
 <div class="museum-shell">
@@ -120,6 +125,51 @@ const media = `/films/${film.slug}`;
         <div class="story-grid">
           <div class="synopsis">{film.synopsis?.map((paragraph) => <p>{paragraph}</p>)}</div>
           <dl>{film.facts?.map((fact) => <div><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>
+        </div>
+      </section>
+    )}
+
+    {download && (
+      <section class="making-notes home-notes" aria-labelledby="home-heading">
+        <header>
+          <div>
+            <p class="section-kicker">At home</p>
+            <h2 id="home-heading">On repeat, on your TV.</h2>
+          </div>
+          <div class="home-intro">
+            <p>{film.title} is made to run all day. Download it and an Apple TV can play it on a loop by itself, with no computer left on.</p>
+            <a class="download-button" href={`${media}.mp4`} download={`${film.slug}.mp4`}>
+              <span>Download {film.title}</span>
+              <span class="download-meta">MP4 · {download.mb} MB</span>
+            </a>
+          </div>
+        </header>
+        <div class="notes-grid home-grid">
+          <section aria-labelledby="copy-heading">
+            <h3 id="copy-heading">1 · Copy it over</h3>
+            <ol>
+              <li>On the Apple TV, install <strong>VLC</strong> from the App Store and open it.</li>
+              <li>In the <strong>Remote Playback</strong> tab, turn Remote Playback on. It shows a web address.</li>
+              <li>On a computer or phone on the same Wi-Fi, open that address and drop in the file you downloaded.</li>
+              <li>Once it has copied, the computer can be switched off.</li>
+            </ol>
+          </section>
+          <section aria-labelledby="repeat-heading">
+            <h3 id="repeat-heading">2 · Play it on repeat</h3>
+            <ol>
+              <li>Choose {film.title} in VLC’s Remote Playback list.</li>
+              <li>While it plays, swipe down on the remote to open VLC’s playback options, and set repeat to the current item.</li>
+              <li>VLC may pause for a moment each time it starts over. The film itself has no seam.</li>
+            </ol>
+          </section>
+          <section aria-labelledby="keep-heading">
+            <h3 id="keep-heading">3 · Keep it playing</h3>
+            <ol>
+              <li><strong>Turn the screen saver off</strong>, or the Apple TV will bring it up over the film after a while: Settings → General → Screen Saver → Start After → Never.</li>
+              <li>If the TV itself has an eco or auto power-off setting, turn that off too.</li>
+              <li>tvOS can clear VLC’s copied files when it runs short of space. If {film.title} goes missing, copy it again, or skip the copy: in VLC choose <strong>Network Stream</strong> and enter <code>{download.url}</code>. That plays it from this site over the internet.</li>
+            </ol>
+          </section>
         </div>
       </section>
     )}
