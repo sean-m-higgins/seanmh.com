@@ -2,6 +2,21 @@
 
 Implementation dates: September 19–21, 2026. Deployed September 21, 2026.
 
+## Selected Works: figure labels and the films — November 28
+
+- 02's 25k/sec figure is labelled "peak token issuance in production", and its coverage figure "unit test coverage, up from about 60%". The foundations paragraph now names the enhanced functional test suite in Pytest with robust coverage.
+- 06 seanmh.com adds three figures (10 worlds at one address, 5 short films made in code, 1 Cloudflare Worker routing them) and a paragraph on Films, the newest world, with the five released films. Counts come from the version map in `AGENTS.md` and the Films wiki page on `main`. A second link, "Watch the films", goes to `https://www.seanmh.com/films/`, matching the room film previews. Links are now listed per exhibit instead of special-cased by position.
+- Astro check reports zero errors and warnings. All 20 unit tests pass. Production build passes. Chromium and WebKit at 320, 375, 768, and 1440px with every disclosure open: no automated WCAG A/AA violations in `#works`, no page-width overflow, no page errors. With JavaScript disabled all six exhibits render. Screenshots were visually reviewed.
+
+## Selected Works: reframed pieces and new order — November 28
+
+- 01 API Gateway Platform now describes maintaining the gateway itself, from authentication to rate limiting to client management. Its figures (40B+ requests a day, 100k+ clients, 99.99% uptime) and the 200TB+ and 200k requests-a-second figures in its detail come from a-scroll's `src/content/about.ts`. The edge deployment is kept as one sentence.
+- 02 Authorization Server is retitled "The keystone, strengthening its foundations." Its figures (2B+ tokens a day, 25k/sec peak) come from the same a-scroll content, alongside 90%+ coverage. The detail now separates foundation work from feature work adding new OAuth specifications; no specific specification is named.
+- 03 Consent UI adds "4 experiences in one" (what a customer sees depends on what they share, such as credit card transactions or rewards) and a sentence on accepting innersource contributions from teams across the enterprise.
+- Hack Days moved from 05 to 04 and Partner Conversion ETL from 04 to 05.
+- Piece titles now use balanced wrapping, and below 760px their size is `min(58px, 15vw)`, so the longer 02 title breaks over two lines at 320px instead of three.
+- Astro check reports zero errors and warnings. All 20 unit tests pass. Production build passes. Chromium and WebKit at 320, 375, 768, and 1440px with every disclosure open: no automated WCAG A/AA violations in `#works`, no page-width overflow, no page errors. With JavaScript disabled all six exhibits render. Screenshots were visually reviewed.
+
 ## Selected Works: Hack Days — November 28
 
 - Added a sixth exhibit, API Gateway Platform Hack Days 2026 (05 / Community), placed before seanmh.com so the portfolio still closes the room. Its original drawing is twelve catenary arches facing one courtyard, four filled for the prize-winning teams. Details come from Sean's 2026 performance notes; internal event and tool names were left out. The intro now reads "Six pieces of a continuing practice."

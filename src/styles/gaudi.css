@@ -572,6 +572,7 @@ main {
 .exhibit h3 {
   margin-top: 18px;
   margin-bottom: 24px;
+  text-wrap: balance;
 }
 .exhibit h3 span:last-child br {
   display: none;
@@ -655,6 +656,9 @@ main {
   margin-top: 18px;
   text-decoration: underline;
   text-underline-offset: 5px;
+}
+.work-detail a + a {
+  margin-left: 26px;
 }
 .growth {
   background: #e2e4d2;
@@ -1202,7 +1206,7 @@ body[data-active-room="works"] .rail-name {
     padding-top: 19px;
   }
   .exhibit h3 {
-    font-size: 58px;
+    font-size: min(58px, 15vw);
     line-height: 0.9;
     margin-bottom: 18px;
   }
