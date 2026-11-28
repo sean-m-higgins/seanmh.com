@@ -2,6 +2,15 @@
 
 Implementation dates: September 19–21, 2026. Deployed September 21, 2026.
 
+## Selected Works: Authorization Server and measured outcomes — November 28
+
+- Added a fifth exhibit, the Authorization Server (02 / Identity), with an original keystone-arch drawing built from the existing catenary helper. Renumbered the following exhibits and changed the intro to "Five pieces of a continuing practice."
+- Added two or three figures above the disclosure on four exhibits and extended the disclosure text for the API Gateway Platform and Consent UI. Gateway, Authorization Server, and Consent UI details come from Sean's 2026 performance notes; Partner Conversion ETL figures come from the shared résumé content. Internal system names, vulnerability counts, and colleague details were left out, matching the level of detail already public in `src/content/experience.ts`.
+- The new exhibit links to Capital One through the existing `api-gateway-platform` project entry; the shared `projects.ts` was not changed.
+- Astro check reports zero errors and warnings (one existing hint). All 20 unit tests pass. Production build passes.
+- Chromium and WebKit at 320, 375, 768, and 1440px with every disclosure open: no automated WCAG A/AA violations in `#works`, no page-width overflow, no page errors. With JavaScript disabled all five exhibits, eleven figures, and the keystone drawing render. Screenshots at 320, 375, 768, 1000, and 1440px were visually reviewed.
+- Lighthouse was not remeasured. No commit or deployment was performed.
+
 ## Art close-ups and larger frames — November 28
 
 - Hung the seven supplied close-ups (`incoming/paint-1.jpeg` to `paint-7.jpeg`) in the seven courtyard frames, in filename order, with descriptive alt text. No titles were supplied, so filled frames are captioned `CLOSE-UP 01` to `07`. The intro line "Artwork is on its way." became "Each frame holds a close-up of one canvas."

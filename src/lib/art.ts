@@ -1,4 +1,4 @@
-import { archPath, mosaicTiles, random } from "./geometry.mjs";
+import { archPath, chainPoints, mosaicTiles, random } from "./geometry.mjs";
 
 const svg = (body: string, viewBox = "0 0 800 900") =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" fill="none" aria-hidden="true">${body}</svg>`;
@@ -59,6 +59,33 @@ export function projectArt(kind: string, id: string) {
           `<path d="${archPath(300, 50 + i * 13, 400 - i * 32, 342 - i * 12, false)}" stroke="currentColor" stroke-width="${i === 8 ? 3 : 1}"/>`,
       ).join("") +
       `<path d="M40 390H560M300 28V430" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="4 6"/><circle cx="300" cy="225" r="5" fill="#c69a58"/>`;
+  } else if (kind === "keystone") {
+    // A catenary arch of eleven stones; the amber keystone locks the rest.
+    const inner = chainPoints(262, 236, 400).map(([x, y]) => [
+      182 + x,
+      392 - y,
+    ]);
+    const outer = inner.map(([x, y], i) => {
+      const [ax, ay] = inner[Math.max(0, i - 1)],
+        [bx, by] = inner[Math.min(inner.length - 1, i + 1)],
+        length = Math.hypot(bx - ax, by - ay);
+      return [x + ((by - ay) / length) * 56, y - ((bx - ax) / length) * 56];
+    });
+    const run = inner.map((p, i) =>
+      i ? Math.hypot(p[0] - inner[i - 1][0], p[1] - inner[i - 1][1]) : 0,
+    );
+    for (let i = 1; i < run.length; i++) run[i] += run[i - 1];
+    const joint = (k: number) =>
+      run.findIndex((d) => d >= (run[run.length - 1] * k) / 11);
+    const line = (points: number[][]) =>
+      points.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join("L");
+    body =
+      Array.from({ length: 11 }, (_, k) => {
+        const a = joint(k),
+          b = joint(k + 1) + 1;
+        return `<path d="M${line(inner.slice(a, b))}L${line(outer.slice(a, b).reverse())}Z" ${k === 5 ? 'fill="#b67f3f" stroke="#8c572d"' : 'stroke="currentColor"'} stroke-width="1.4" stroke-linejoin="round"/>`;
+      }).join("") +
+      `<path d="M40 392H560M300 28V430" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="4 6"/>`;
   } else if (kind === "consent") {
     body =
       Array.from(
