@@ -157,11 +157,12 @@ button, video { font: inherit; }
 
 .home-notes { border-top: 1px solid var(--line); }
 .home-intro > p { margin: 0; color: var(--ink-soft); font-family: var(--serif); font-size: 1.05rem; line-height: 1.6; }
-.download-button { display: inline-flex; align-items: baseline; gap: 1rem; margin-top: 1.5rem; padding: 0.85rem 1.2rem; border: 1px solid var(--ink); color: var(--ink); font-size: 0.8rem; text-decoration: none; transition: background-color 160ms ease-out, color 160ms ease-out; }
+.download-button { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 1rem; margin-top: 1.5rem; padding: 1rem 1.5rem; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); font-size: 0.95rem; font-weight: 500; text-decoration: none; transition: background-color 160ms ease-out, border-color 160ms ease-out; }
 .download-button::before { content: "↓"; }
-.download-button:hover, .download-button:focus-visible { background: var(--ink); color: var(--paper); }
+.download-button span { white-space: nowrap; }
+.download-button:hover, .download-button:focus-visible { background: var(--ink-soft); border-color: var(--ink-soft); }
 .download-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-.download-meta { color: inherit; opacity: 0.7; font-size: 0.67rem; letter-spacing: 0.08em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.download-meta { color: inherit; opacity: 0.75; font-size: 0.67rem; letter-spacing: 0.08em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
 .home-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .home-grid ol { margin: 0; padding: 0; list-style: none; counter-reset: step; }
 .home-grid ol li { position: relative; padding: 0.6rem 0 0.6rem 1.6rem; border-bottom: 1px solid var(--line); color: var(--ink-soft); font-family: var(--serif); font-size: 0.94rem; line-height: 1.55; counter-increment: step; }

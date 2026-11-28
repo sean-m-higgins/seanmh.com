@@ -21,7 +21,7 @@ export const COATS = {
     whisk: [252, 248, 236], muzzle: hex('#efe5d1'), tabby: true, tripod: true, bob: true, line: INK, fur: hex('#6d5a46'),
   },
   blue: {
-    name: 'blue', base: hex('#8d97a8'), chest: hex('#a3acbb'), eye: hex('#93cf6e'), eyeDark: hex('#3f8a4a'),
+    name: 'blue', base: hex('#8d97a8'), chest: hex('#a3acbb'), eye: hex('#8ec5ec'), eyeDark: hex('#3567a8'),
     nose: hex('#5f6272'), ear: hex('#b3a8b8'), whisk: [246, 246, 250], line: hex('#2f2a36'), sheen: hex('#c9d2df'), fur: hex('#6b7487'),
   },
   black: {
