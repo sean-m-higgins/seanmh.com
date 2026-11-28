@@ -545,6 +545,10 @@ main {
   background: #e2d9c3;
   color: #33514d;
 }
+.exhibit-gathering .exhibit-art {
+  background: #a86f4c;
+  color: #f3e4c4;
+}
 .exhibit-consent .exhibit-art {
   background: #d8c69b;
   color: #745d3d;

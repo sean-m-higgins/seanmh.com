@@ -86,6 +86,16 @@ export function projectArt(kind: string, id: string) {
         return `<path d="M${line(inner.slice(a, b))}L${line(outer.slice(a, b).reverse())}Z" ${k === 5 ? 'fill="#b67f3f" stroke="#8c572d"' : 'stroke="currentColor"'} stroke-width="1.4" stroke-linejoin="round"/>`;
       }).join("") +
       `<path d="M40 392H560M300 28V430" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="4 6"/>`;
+  } else if (kind === "gathering") {
+    // Twelve arches facing one courtyard; four are lit for the winning teams.
+    const r = random(2026);
+    body =
+      `<circle cx="300" cy="230" r="100" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4 6"/><circle cx="300" cy="230" r="26" stroke="currentColor" stroke-width="1.4"/><circle cx="300" cy="230" r="5" fill="#f0d49a"/>` +
+      Array.from({ length: 12 }, (_, i) => {
+        const height = 50 + r() * 32,
+          lit = i % 3 === 1;
+        return `<path d="${archPath(0, -(112 + height), 50, height)}" transform="translate(300 230) rotate(${i * 30})" ${lit ? 'fill="#f0d49a" stroke="#f0d49a"' : 'stroke="currentColor"'} stroke-width="1.4"/>`;
+      }).join("");
   } else if (kind === "consent") {
     body =
       Array.from(

@@ -2,6 +2,12 @@
 
 Implementation dates: September 19–21, 2026. Deployed September 21, 2026.
 
+## Selected Works: Hack Days — November 28
+
+- Added a sixth exhibit, API Gateway Platform Hack Days 2026 (05 / Community), placed before seanmh.com so the portfolio still closes the room. Its original drawing is twelve catenary arches facing one courtyard, four filled for the prize-winning teams. Details come from Sean's 2026 performance notes; internal event and tool names were left out. The intro now reads "Six pieces of a continuing practice."
+- Confirmed `tmp-eagle-scout-ramp.jpeg` is no longer in the worktree and was never committed. Its `.gitignore` entry was removed by Sean.
+- Astro check reports zero errors and warnings. All 20 unit tests pass. Production build passes. Chromium and WebKit at 320, 375, 768, and 1440px with every disclosure open: no automated WCAG A/AA violations in `#works`, no page-width overflow, no page errors. With JavaScript disabled all six exhibits and fourteen figures render. Screenshots were visually reviewed.
+
 ## Selected Works: Authorization Server and measured outcomes — November 28
 
 - Added a fifth exhibit, the Authorization Server (02 / Identity), with an original keystone-arch drawing built from the existing catenary helper. Renumbered the following exhibits and changed the intro to "Five pieces of a continuing practice."
