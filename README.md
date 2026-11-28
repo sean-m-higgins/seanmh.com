@@ -166,6 +166,11 @@ Measured 2026-11-18 on the M1:
 
 ## purr — the loop with sound
 
+Purr uses a 1920 × 1080 TV frame. The optional film `width` defaults to
+`size` for square films. Purr’s scene coordinates run from −420 to 1500
+horizontally, keeping the original cat poses and scale. Directional pastel
+strokes are held across the whole frame and its dissolves.
+
 ```bash
 python3 -I src/films/purr/music/render.py                     # renders/purr/music.wav (300.000 s, ~2 min to render)
 npm run film:render -- purr --still 11,277                     # stills

@@ -3,7 +3,7 @@
 // the window come on one by one and the cat turns to watch them. Bars 25–28.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, soft, grade, setLight, bush, vine, leaf, steam, drift, gesture, blink, smooth, span, clamp,
   shadeOf, lightOf, INK, rd, mul32,
 } from './kit.js';
@@ -11,18 +11,18 @@ import { COATS, loaf } from './cats.js';
 
 const EVE = { x: 0.55, y: -0.83, warm: [255, 196, 130], cool: [80, 62, 120], k: 1 };
 const TOP = 700; // the counter top's front edge
-const WIN = [90, 80, 560, 560];
+const WIN = [-300, 80, 560, 560];
 
 function sky(g, R) {
   g.fillStyle = vgrad(g, WIN[1], WIN[3], [[0, hex('#4b4a86')], [0.45, hex('#9a6f9e')], [0.8, hex('#f0a37e')], [1, hex('#f7c58e')]]);
-  g.fillRect(0, 0, 700, 700);
+  g.fillRect(LEFT, 0, 1120, 700);
   // first stars
   for (let i = 0; i < 26; i++) { g.fillStyle = css([255, 248, 230], rd(R, 0.4, 0.9)); g.fill(ellipse(rd(R, WIN[0], WIN[2]), rd(R, WIN[1], 300), 1.6, 1.6)); }
   // a crescent moon
   g.fillStyle = css(hex('#fff1cf')); g.fill(ellipse(430, 170, 22, 22));
   g.fillStyle = css(hex('#5a5290')); g.fill(ellipse(442, 162, 20, 20));
   // rooftops and a tree in silhouette, a few windows lit
-  let x = 60;
+  let x = LEFT;
   while (x < 600) {
     const w = rd(R, 80, 150), h = rd(R, 80, 200);
     g.fillStyle = css(hex('#3a3260'));
@@ -34,23 +34,31 @@ function sky(g, R) {
 
 function roomLayer(g, R) {
   setLight(EVE);
-  g.drawImage(soft('dusk:sky', 1.5, sky), 0, 0);
+  g.drawImage(soft('dusk:sky', 1.5, sky), LEFT, 0);
   // the wall: tile above the counter, plaster above that
   const wall = new Path2D();
-  wall.rect(0, 0, SIZE, TOP);
+  wall.rect(LEFT, 0, WIDTH, TOP);
   wall.rect(WIN[0], WIN[1], WIN[2] - WIN[0], WIN[3] - WIN[1]);
-  g.fillStyle = lgrad(g, 0, 0, SIZE, 0, [[0, hex('#8f7c8e')], [0.6, hex('#c7a99a')], [1, hex('#d9b49a')]]);
+  g.fillStyle = lgrad(g, LEFT, 0, RIGHT, 0, [[0, hex('#8f7c8e')], [0.6, hex('#c7a99a')], [1, hex('#d9b49a')]]);
   g.fill(wall, 'evenodd');
+  // Three glazed cups hanging from a narrow oak rail.
+  g.fillStyle = '#866448'; g.fillRect(1128, 244, 308, 19);
+  for (const [x, glaze] of [[1180, '#8ba99c'], [1280, '#d8b88a'], [1380, '#bd867f']]) {
+    ink(g, P(`M${x} 255v33q0 10 9 7`), 4, [68, 49, 45]);
+    ink(g, ellipse(x, 301, 17, 14), 6, hex(glaze));
+    const cup = rrect(x - 39, 300, 55, 56, [4, 4, 15, 15]);
+    cel(g, cup, hex(glaze), { sd: 9, hd: 5 }); ink(g, cup, 2);
+  }
   // subway tile below the window line
   g.save();
-  const tile = new Path2D(); tile.rect(0, 590, SIZE, TOP - 590);
+  const tile = new Path2D(); tile.rect(LEFT, 590, WIDTH, TOP - 590);
   g.clip(tile);
-  g.fillStyle = lgrad(g, 0, 0, SIZE, 0, [[0, hex('#a7a3b4')], [1, hex('#efe3d2')]]); g.fillRect(0, 590, SIZE, 120);
+  g.fillStyle = lgrad(g, LEFT, 0, RIGHT, 0, [[0, hex('#a7a3b4')], [1, hex('#efe3d2')]]); g.fillRect(LEFT, 590, WIDTH, 120);
   g.strokeStyle = 'rgba(120,100,120,0.5)'; g.lineWidth = 2;
-  for (let row = 0; row < 4; row++) { const y = 590 + row * 28; g.beginPath(); g.moveTo(0, y); g.lineTo(SIZE, y); g.stroke(); for (let x = (row % 2) * 40; x < SIZE; x += 80) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 28); g.stroke(); } }
+  for (let row = 0; row < 4; row++) { const y = 590 + row * 28; g.beginPath(); g.moveTo(LEFT, y); g.lineTo(RIGHT, y); g.stroke(); for (let x = LEFT + (row % 2) * 40; x < RIGHT; x += 80) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 28); g.stroke(); } }
   g.restore();
   // the window frame
-  for (const r of [rect(WIN[0] - 20, WIN[1] - 20, WIN[2] - WIN[0] + 40, 22), rect(WIN[0] - 20, WIN[3] - 4, WIN[2] - WIN[0] + 40, 30), rect(WIN[0] - 20, WIN[1] - 20, 22, WIN[3] - WIN[1] + 30), rect(WIN[2] - 2, WIN[1] - 20, 22, WIN[3] - WIN[1] + 30), rect(318, WIN[1], 14, WIN[3] - WIN[1])]) {
+  for (const r of [rect(WIN[0] - 20, WIN[1] - 20, WIN[2] - WIN[0] + 40, 22), rect(WIN[0] - 20, WIN[3] - 4, WIN[2] - WIN[0] + 40, 30), rect(WIN[0] - 20, WIN[1] - 20, 22, WIN[3] - WIN[1] + 30), rect(WIN[2] - 2, WIN[1] - 20, 22, WIN[3] - WIN[1] + 30), rect(-80, WIN[1], 14, WIN[3] - WIN[1]), rect(318, WIN[1], 14, WIN[3] - WIN[1])]) {
     cel(g, r, hex('#efe6da'), { sd: 4, hd: 3 }); ink(g, r, 2.2);
   }
   // a small herb pot and a jar on the window ledge
@@ -73,14 +81,14 @@ function roomLayer(g, R) {
   bush(g, mul32(72), 1000, 140, 70, 50, { n: 30, L: 30, W: 12 });
   vine(g, mul32(73), [[1000, 170], [1010, 230], [990, 300], [1000, 360]], { every: 24, L: 28, W: 12 });
   // the counter: butcher block top, cabinets below
-  const top = poly([[0, 640], [SIZE, 640], [SIZE, TOP], [0, TOP]]);
+  const top = poly([[LEFT, 640], [RIGHT, 640], [RIGHT, TOP], [LEFT, TOP]]);
   g.fillStyle = vgrad(g, 640, TOP, [[0, hex('#d9a46a')], [1, hex('#c08850')]]); g.fill(top);
   g.save(); g.clip(top); g.strokeStyle = 'rgba(120,70,30,0.35)'; g.lineWidth = 1.4;
-  for (let x = 0; x < SIZE; x += 46) { g.beginPath(); g.moveTo(x, 640); g.lineTo(x - 10, TOP); g.stroke(); }
+  for (let x = LEFT; x < RIGHT; x += 46) { g.beginPath(); g.moveTo(x, 640); g.lineTo(x - 10, TOP); g.stroke(); }
   g.restore(); ink(g, top, 2.4);
-  const edge = rect(0, TOP, SIZE, 26); cel(g, edge, hex('#a8703e'), { sd: 4, hd: 0 }); ink(g, edge, 2.2);
-  g.fillStyle = vgrad(g, TOP + 26, SIZE, [[0, hex('#4e5a6e')], [1, hex('#3b4456')]]); g.fillRect(0, TOP + 26, SIZE, SIZE);
-  for (let x = 20; x < SIZE; x += 270) {
+  const edge = rect(LEFT, TOP, WIDTH, 26); cel(g, edge, hex('#a8703e'), { sd: 4, hd: 0 }); ink(g, edge, 2.2);
+  g.fillStyle = vgrad(g, TOP + 26, SIZE, [[0, hex('#4e5a6e')], [1, hex('#3b4456')]]); g.fillRect(LEFT, TOP + 26, WIDTH, SIZE);
+  for (let x = LEFT + 20; x < RIGHT; x += 270) {
     const d = rrect(x, TOP + 50, 250, 400, 6); g.strokeStyle = 'rgba(20,20,30,0.6)'; g.lineWidth = 2.4; g.stroke(d);
     g.strokeStyle = 'rgba(120,130,150,0.5)'; g.strokeRect(x + 16, TOP + 66, 218, 370);
     const k = rrect(x + 200, TOP + 90, 10, 50, 5); g.fillStyle = css(hex('#c9a36a')); g.fill(k);
@@ -101,13 +109,13 @@ function roomLayer(g, R) {
 // the string of lights: a catenary across the window head, bulbs at fixed points
 const BULBS = Array.from({ length: 11 }, (_, i) => {
   const u = i / 10;
-  return { x: 60 + u * 560, y: 70 + Math.sin(u * Math.PI) * 60 + (i % 2) * 6, on: 2.0 + ((i * 7) % 11) * 0.62, c: i % 3 === 0 ? [255, 190, 120] : i % 3 === 1 ? [255, 222, 160] : [255, 170, 140] };
+  return { x: -300 + u * 920, y: 70 + Math.sin(u * Math.PI) * 60 + (i % 2) * 6, on: 2.0 + ((i * 7) % 11) * 0.62, c: i % 3 === 0 ? [255, 190, 120] : i % 3 === 1 ? [255, 222, 160] : [255, 170, 140] };
 });
 
 function lights(ctx, s) {
   const wire = new Path2D();
-  wire.moveTo(40, 66);
-  for (let i = 0; i <= 20; i++) { const u = i / 20; wire.lineTo(40 + u * 600, 66 + Math.sin(u * Math.PI) * 62); }
+  wire.moveTo(-320, 66);
+  for (let i = 0; i <= 20; i++) { const u = i / 20; wire.lineTo(-320 + u * 960, 66 + Math.sin(u * Math.PI) * 62); }
   ink(ctx, wire, 2, [50, 40, 50], 0.9);
   for (const b of BULBS) {
     const on = smooth(span(s, b.on, b.on + 0.5));
@@ -158,7 +166,7 @@ export const dusk = {
   id: 'dusk',
   draw(ctx, s) {
     setLight(EVE);
-    ctx.drawImage(held('dusk:room', roomLayer), 0, 0);
+    ctx.drawImage(held('dusk:room', roomLayer), LEFT, 0);
     // the lights warm the room as they come on
     const lit = smooth(span(s, 2, 9));
     lights(ctx, s);
@@ -189,8 +197,8 @@ export const dusk = {
       earL: gesture(s, 2.2, 2.8, 0.15) * 0.3, earR: gesture(s, 8.1, 8.7, 0.15) * -0.25,
     });
     ctx.restore();
-    ctx.drawImage(held('dusk:towel', towel), 0, 0);
-    ctx.drawImage(held('dusk:near', near), 0, 0);
+    ctx.drawImage(held('dusk:towel', towel), LEFT, 0);
+    ctx.drawImage(held('dusk:near', near), LEFT, 0);
     grade(ctx, 'dusk', { x: 900, y: 0, r: 1200, warm: [255, 180, 110], wa: 0.4, cool: [70, 50, 110], ca: 0.35 });
   },
 };

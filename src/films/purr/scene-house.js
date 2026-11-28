@@ -3,7 +3,7 @@
 // a small shape in an upstairs window. A star falls. Bars 69–72.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, soft, grade, setLight, gesture, smooth, span, drift, clamp, rd, mul32, steam, stars, twinkle, shadow,
 } from './kit.js';
 import { CAT } from './scene-sunset.js';
@@ -14,8 +14,8 @@ const NIGHT = [22, 28, 60];
 
 function sky(g, R) {
   g.fillStyle = vgrad(g, 0, GROUND, [[0, hex('#0c1234')], [0.55, hex('#1c2a5c')], [1, hex('#3d5080')]]);
-  g.fillRect(0, 0, SIZE, SIZE);
-  stars(g, R, 0, 0, SIZE, 700, 260);
+  g.fillRect(LEFT, 0, WIDTH, SIZE);
+  stars(g, R, LEFT, 0, WIDTH, 700, 460);
   // the Milky Way: a faint band of dust
   g.save(); g.translate(540, 300); g.rotate(-0.5);
   const mw = g.createLinearGradient(0, -130, 0, 130);
@@ -26,7 +26,7 @@ function sky(g, R) {
 }
 
 function land(g, R) {
-  g.drawImage(soft('house:sky', 1.2, sky), 0, 0);
+  g.drawImage(soft('house:sky', 1.2, sky), LEFT, 0);
   // the moon and its halo
   const halo = g.createRadialGradient(MOON[0], MOON[1], 0, MOON[0], MOON[1], 260);
   halo.addColorStop(0, 'rgba(200,214,255,0.4)'); halo.addColorStop(1, 'rgba(200,214,255,0)');
@@ -35,12 +35,12 @@ function land(g, R) {
   g.fillStyle = css([214, 210, 196], 0.7);
   for (const [dx, dy, r] of [[-18, -14, 13], [16, 10, 9], [-6, 24, 7], [22, -22, 6]]) g.fill(ellipse(MOON[0] + dx, MOON[1] + dy, r, r));
   // far hills, the town's lights along the valley
-  g.fillStyle = css(hex('#22305c')); g.fill(blob([[-20, 800], [-20, 640], [160, 600], [360, 640], [600, 610], [820, 650], [1100, 620], [1100, 800]]));
-  for (let i = 0; i < 46; i++) { g.fillStyle = css([255, 214, 140], rd(R, 0.5, 0.95)); g.fillRect(rd(R, 0, SIZE), rd(R, 652, 700), 3, 3); }
-  g.fillStyle = css(hex('#18244a')); g.fill(blob([[-20, 800], [-20, 700], [240, 680], [540, 716], [800, 690], [1100, 720], [1100, 800]]));
+  g.fillStyle = css(hex('#22305c')); g.fill(blob([[LEFT - 40, 800], [LEFT - 40, 640], [160, 600], [360, 640], [600, 610], [820, 650], [RIGHT + 40, 620], [RIGHT + 40, 800]]));
+  for (let i = 0; i < 46; i++) { g.fillStyle = css([255, 214, 140], rd(R, 0.5, 0.95)); g.fillRect(rd(R, LEFT, RIGHT), rd(R, 652, 700), 3, 3); }
+  g.fillStyle = css(hex('#18244a')); g.fill(blob([[LEFT - 40, 800], [LEFT - 40, 700], [240, 680], [540, 716], [800, 690], [RIGHT + 40, 720], [RIGHT + 40, 800]]));
   // the ground: a lawn sloping to us, moonlit
   g.fillStyle = vgrad(g, GROUND - 30, SIZE, [[0, hex('#24405a')], [0.5, hex('#1c3448')], [1, hex('#14263a')]]);
-  g.fill(blob([[-20, SIZE + 20], [-20, GROUND - 6], [300, GROUND - 24], [700, GROUND - 16], [1100, GROUND + 6], [1100, SIZE + 20]]));
+  g.fill(blob([[LEFT - 40, SIZE + 20], [LEFT - 40, GROUND - 6], [300, GROUND - 24], [700, GROUND - 16], [RIGHT + 40, GROUND + 6], [RIGHT + 40, SIZE + 20]]));
 
   // a big tree at the right, its crown catching the moon
   const trunk = P('M930 800 C936 700 920 620 944 540 L978 540 C990 620 984 700 996 800 Z');
@@ -107,15 +107,15 @@ function front(g, R) {
   for (const [x, y, rx] of [[520, 800, 30], [540, 846, 40], [520, 902, 52], [548, 968, 66], [520, 1050, 84]]) { g.fillStyle = css(hex('#4a5a78')); g.fill(ellipse(x, y, rx, rx * 0.36)); g.fillStyle = css(hex('#6a7c9c'), 0.6); g.fill(ellipse(x + 3, y - 2, rx * 0.8, rx * 0.22)); }
   // flowers asleep in the grass
   for (let i = 0; i < 60; i++) {
-    const x = rd(R, 0, SIZE), y = rd(R, 800, 1000), k = 0.6 + (y - 800) / 300;
+    const x = rd(R, LEFT, RIGHT), y = rd(R, 800, 1000), k = 0.6 + (y - 800) / 300;
     if (Math.abs(x - 530) < 90) continue;
     g.strokeStyle = css([30, 60, 70]); g.lineWidth = 2 * k; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rd(R, -4, 4), y - 22 * k); g.stroke();
     g.fillStyle = css(R() < 0.5 ? [170, 186, 230] : [200, 150, 170], 0.8); g.fill(ellipse(x, y - 24 * k, 5 * k, 5 * k));
   }
   // the garden fence along the bottom, pale in the moonlight, its gate open
   const pale = hex('#8a98bc');
-  g.fillStyle = css(shadeMoon(pale, 0.3)); g.fillRect(0, 970, 400, 14); g.fillRect(680, 970, 400, 14); g.fillRect(0, 1040, 400, 14); g.fillRect(680, 1040, 400, 14);
-  for (let x = -6; x < SIZE; x += 56) {
+  g.fillStyle = css(shadeMoon(pale, 0.3)); g.fillRect(LEFT, 970, 400 - LEFT, 14); g.fillRect(680, 970, RIGHT - 680, 14); g.fillRect(LEFT, 1040, 400 - LEFT, 14); g.fillRect(680, 1040, RIGHT - 680, 14);
+  for (let x = LEFT - 6; x < RIGHT; x += 56) {
     if (x > 380 && x < 680) continue;
     const p = poly([[x, 1090], [x, 940], [x + 20, 918], [x + 40, 940], [x + 40, 1090]]);
     g.fillStyle = css(mix(pale, NIGHT, rd(R, 0.1, 0.3))); g.fill(p);
@@ -129,7 +129,7 @@ const shadeMoon = (c, t) => mix(c, NIGHT, t);
 function fireflies(ctx, s) {
   const R = mul32(909);
   for (let i = 0; i < 20; i++) {
-    const x0 = rd(R, 40, 1040), y0 = rd(R, 790, 960), p1 = rd(R, 5, 9), p2 = rd(R, 3, 6), ph = R();
+    const x0 = rd(R, LEFT + 30, RIGHT - 30), y0 = rd(R, 790, 960), p1 = rd(R, 5, 9), p2 = rd(R, 3, 6), ph = R();
     const x = x0 + 46 * Math.sin(TAU * (s / p1 + ph)) + 16 * Math.sin(TAU * (s / p2 + ph * 3));
     const y = y0 + 24 * Math.sin(TAU * (s / p2 + ph * 2)) - 40 * (0.5 + 0.5 * Math.sin(TAU * (s / 7.5 + ph)));
     const on = Math.pow(Math.max(0, Math.sin(TAU * (s / (2 + ph * 1.5) + ph * 5))), 2);
@@ -142,23 +142,23 @@ function fireflies(ctx, s) {
 export const house = {
   id: 'house',
   draw(ctx, s) {
-    ctx.drawImage(held('house:land', land), 0, 0);
+    ctx.drawImage(held('house:land', land), LEFT, 0);
     // stars that turn, and one that falls
     const R = mul32(31);
     for (let i = 0; i < 16; i++) {
-      const x = rd(R, 20, 1060), y = rd(R, 20, 420);
+      const x = rd(R, LEFT + 20, RIGHT - 20), y = rd(R, 20, 420);
       ctx.fillStyle = css([255, 248, 230], 0.9 * twinkle(s, i, 2.2)); ctx.fill(ellipse(x, y, 2.4, 2.4));
     }
     const fall = span(s, 6.1, 6.9);
     if (fall > 0 && fall < 1) {
-      const x = 180 + fall * 260, y = 90 + fall * 130;
+      const x = LEFT + 150 + fall * 440, y = 90 + fall * 130;
       ctx.strokeStyle = lgrad(ctx, x - 110, y - 55, x, y, [[0, [255, 250, 236], 0], [1, [255, 250, 236], 0.95 * Math.sin(Math.PI * fall)]]);
       ctx.lineWidth = 3; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(x - 110, y - 55); ctx.lineTo(x, y); ctx.stroke();
     }
     // smoke from the stove's chimney
     steam(ctx, 622, 326, s * 0.7, { h: 190, w: 22, a: 0.34, c: [190, 200, 236] });
-    ctx.drawImage(held('house:windows', windows), 0, 0);
+    ctx.drawImage(held('house:windows', windows), LEFT, 0);
     // a cat in the upstairs window, small and dark against the light; her tail tip moves
     ctx.save();
     ctx.translate(590, 599);
@@ -172,7 +172,7 @@ export const house = {
     for (const [x, y] of [[415, 550], [605, 550], [408, 685], [622, 685]]) glow(ctx, x, y, 120, [255, 200, 120], 0.3);
     glow(ctx, 515, 630, 60, [255, 220, 150], 0.5);
     ctx.fillStyle = css([255, 236, 190]); ctx.fill(ellipse(515, 630, 5, 6));
-    ctx.drawImage(held('house:front', front), 0, 0);
+    ctx.drawImage(held('house:front', front), LEFT, 0);
     fireflies(ctx, s);
     glow(ctx, MOON[0], MOON[1], 620, [150, 170, 255], 0.2);
     grade(ctx, 'house', { x: MOON[0], y: MOON[1], r: 1100, warm: [160, 180, 255], wa: 0.3, cool: [16, 18, 50], ca: 0.4, screen: 0.05 });

@@ -4,29 +4,35 @@
 // from a chimney. Bars 49–52.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, soft, grade, setLight, gesture, smooth, span, drift, blink, clamp, rd, mul32, steam, bush,
 } from './kit.js';
 
 const WALL_Y = 838;
 const SUN = [700, 590];
-const DARK = [34, 22, 46], RIM = [255, 170, 96];
+const DARK = [50, 35, 55], RIM = [255, 170, 96];
 
 function sky(g, R) {
-  g.fillStyle = vgrad(g, 0, 760, [[0, hex('#4c4384')], [0.3, hex('#a2567e')], [0.58, hex('#ee7f5c')], [0.82, hex('#ffb866')], [1, hex('#ffd98a')]]);
-  g.fillRect(0, 0, SIZE, SIZE);
+  g.fillStyle = vgrad(g, 0, 760, [[0, hex('#484c84')], [0.3, hex('#ae678f')], [0.58, hex('#f29b76')], [0.82, hex('#ffb866')], [1, hex('#ffd98a')]]);
+  g.fillRect(LEFT, 0, WIDTH, SIZE);
   // the last of the rain cloud, breaking up, lit from underneath
-  for (let i = 0; i < 16; i++) {
-    const x = rd(R, -60, 1140), y = rd(R, 60, 420), w = rd(R, 130, 330), h = rd(R, 16, 34);
-    g.fillStyle = css(mix([104, 74, 130], [150, 84, 126], y / 420), 0.85); g.fill(ellipse(x, y, w, h));
-    g.fillStyle = css(mix([255, 150, 120], [255, 196, 130], y / 420), 0.9); g.fill(ellipse(x + 10, y + h * 0.55, w * 0.92, h * 0.42));
+  for (let i = 0; i < 42; i++) {
+    const x = rd(R, LEFT - 330, RIGHT), y = rd(R, 30, 535);
+    const w = rd(R, 90, 530) * (1 - y * 0.0007), h = rd(R, 7, 32);
+    const bank = new Path2D();
+    bank.moveTo(x, y);
+    bank.quadraticCurveTo(x + w * .15, y - h * .36, x + w * .29, y - h * .43);
+    bank.quadraticCurveTo(x + w * .42, y - h * 1.73, x + w * .65, y - h * .94);
+    bank.quadraticCurveTo(x + w * .78, y - h * .49, x + w, y - h * .3);
+    bank.quadraticCurveTo(x + w * .68, y + h * .41, x, y);
+    g.fillStyle = css([72, 76, 132], rd(R, .18, .62)); g.fill(bank);
   }
 }
 
 function skyline(g, R, y0, c, hmin, hmax, wmin, wmax, roofs) {
-  let x = -30;
+  let x = LEFT - 30;
   g.fillStyle = css(c);
-  while (x < SIZE + 30) {
+  while (x < RIGHT + 30) {
     const w = rd(R, wmin, wmax), h = rd(R, hmin, hmax);
     if (roofs && R() < 0.6) g.fill(poly([[x, y0 + 300], [x, y0 - h], [x + w / 2, y0 - h - w * 0.32], [x + w, y0 - h], [x + w, y0 + 300]]));
     else g.fillRect(x, y0 - h, w, h + 300);
@@ -37,14 +43,14 @@ function skyline(g, R, y0, c, hmin, hmax, wmin, wmax, roofs) {
 }
 
 function town(g, R) {
-  g.drawImage(soft('sunset:sky', 3, sky), 0, 0);
+  g.drawImage(held('sunset:sky', sky), LEFT, 0);
   // the sun, enormous and low
   const sg = g.createRadialGradient(SUN[0], SUN[1], 0, SUN[0], SUN[1], 168);
   sg.addColorStop(0, 'rgb(255,246,214)'); sg.addColorStop(0.75, 'rgb(255,226,150)'); sg.addColorStop(1, 'rgb(255,200,120)');
   g.fillStyle = sg; g.fill(ellipse(SUN[0], SUN[1], 168, 168));
   // three depths of roofs, each darker and nearer
-  g.drawImage(soft('sunset:far', 2, (h, Rr) => skyline(h, Rr, 650, [176, 96, 120], 30, 130, 40, 100, false)), 0, 0);
-  g.fillStyle = vgrad(g, 560, 760, [[0, [255, 190, 120], 0], [1, [255, 170, 110], 0.35]]); g.fillRect(0, 560, SIZE, 200);
+  g.drawImage(soft('sunset:far', 2, (h, Rr) => skyline(h, Rr, 650, [176, 96, 120], 30, 130, 40, 100, false)), LEFT, 0);
+  g.fillStyle = vgrad(g, 560, 760, [[0, [255, 190, 120], 0], [1, [255, 170, 110], 0.35]]); g.fillRect(LEFT, 560, WIDTH, 200);
   skyline(g, mul32(7), 720, [108, 58, 96], 30, 120, 70, 150, true);
   skyline(g, mul32(9), 800, [62, 36, 72], 20, 90, 110, 220, true);
 }
@@ -52,23 +58,23 @@ function town(g, R) {
 /** Windows that come on across the town, each at its own moment. */
 const WINDOWS = (() => {
   const R = mul32(515), out = [];
-  for (let i = 0; i < 44; i++) out.push({ x: rd(R, 10, 1070), y: rd(R, 640, 820), w: rd(R, 7, 12), h: rd(R, 10, 16), on: i < 8 ? -9 : rd(R, 0.5, 14) });
+  for (let i = 0; i < 44; i++) out.push({ x: rd(R, LEFT + 10, RIGHT - 10), y: rd(R, 640, 820), w: rd(R, 7, 12), h: rd(R, 10, 16), on: i < 8 ? -9 : rd(R, 0.5, 14) });
   return out;
 })();
 
 function wall(g, R) {
   // the roof wall we sit on, its coping catching the sun
-  g.fillStyle = css(DARK); g.fillRect(0, WALL_Y, SIZE, SIZE - WALL_Y);
-  g.fillStyle = css(RIM); g.fillRect(0, WALL_Y - 3, SIZE, 5);
-  g.fillStyle = css([52, 34, 62]); g.fillRect(0, WALL_Y + 2, SIZE, 30);
+  g.fillStyle = css(DARK); g.fillRect(LEFT, WALL_Y, WIDTH, SIZE - WALL_Y);
+  g.fillStyle = css(RIM); g.fillRect(LEFT, WALL_Y - 3, WIDTH, 5);
+  g.fillStyle = css([52, 34, 62]); g.fillRect(LEFT, WALL_Y + 2, WIDTH, 30);
   g.strokeStyle = css([20, 12, 30], 0.8); g.lineWidth = 2;
-  for (let x = 40; x < SIZE; x += 150) { g.beginPath(); g.moveTo(x, WALL_Y + 2); g.lineTo(x, WALL_Y + 32); g.stroke(); }
+  for (let x = LEFT + 40; x < RIGHT; x += 150) { g.beginPath(); g.moveTo(x, WALL_Y + 2); g.lineTo(x, WALL_Y + 32); g.stroke(); }
   // bricks, barely seen
   g.strokeStyle = css([64, 42, 72], 0.7); g.lineWidth = 1.6;
   for (let row = 0; row < 6; row++) {
     const y = WALL_Y + 50 + row * 36;
-    g.beginPath(); g.moveTo(0, y); g.lineTo(SIZE, y); g.stroke();
-    for (let x = (row % 2) * 55; x < SIZE; x += 110) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 36); g.stroke(); }
+    g.beginPath(); g.moveTo(LEFT, y); g.lineTo(RIGHT, y); g.stroke();
+    for (let x = LEFT + (row % 2) * 55; x < RIGHT; x += 110) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 36); g.stroke(); }
   }
   // a chimney stack at the right with two pots, and a herb in a pot at the left
   g.fillStyle = css(DARK);
@@ -86,24 +92,24 @@ export const CAT = P('M-92 0 C-134 -60 -112 -172 -40 -230 C-30 -258 -22 -280 -12
 export const sunset = {
   id: 'sunset',
   draw(ctx, s) {
-    ctx.drawImage(held('sunset:town', town), 0, 0);
+    ctx.drawImage(held('sunset:town', town), LEFT, 0);
     // windows coming on
     for (const w of WINDOWS) {
       const a = smooth(span(s, w.on, w.on + 0.4));
       if (a > 0) { ctx.fillStyle = css([255, 214, 130], 0.95 * a); ctx.fillRect(w.x, w.y, w.w, w.h); }
     }
-    // starlings: a loose flock crossing right to left, wings beating
+    // starlings: a loose flock crossing left to right, wings beating
     const R = mul32(41);
     ctx.strokeStyle = css([52, 30, 60], 0.9); ctx.lineWidth = 2.6; ctx.lineCap = 'round';
     for (let i = 0; i < 17; i++) {
       const ox = rd(R, 0, 420), oy = rd(R, -70, 70), ph = R(), k = rd(R, 0.7, 1.2);
-      const x = 1240 + ox - s * 86, y = 250 + oy + 26 * Math.sin(s * 0.5 + ph * 6) - (1240 + ox - s * 86 - 540) * 0.06;
+      const x = LEFT - 420 + ox + s * 115, y = 250 + oy + 26 * Math.sin(s * 0.5 + ph * 6) - (LEFT - 420 + ox + s * 115 - 540) * 0.06;
       const f = Math.sin(s * 11 + ph * TAU);
       ctx.beginPath(); ctx.moveTo(x - 11 * k, y - f * 7 * k); ctx.quadraticCurveTo(x - 4 * k, y - 2 * k, x, y); ctx.quadraticCurveTo(x + 4 * k, y - 2 * k, x + 11 * k, y - f * 7 * k); ctx.stroke();
     }
     // smoke from a far chimney, leaning on the evening air
     steam(ctx, 420, 640, s, { h: 150, w: 26, a: 0.3, c: [255, 220, 200] });
-    ctx.drawImage(held('sunset:wall', wall), 0, 0);
+    ctx.drawImage(held('sunset:wall', wall), LEFT, 0);
 
     // the cat on the wall, in profile, looking into the sun
     const cx = 420, k = 1.04;
@@ -134,8 +140,8 @@ export const sunset = {
     ctx.stroke();
     ctx.restore();
 
-    glow(ctx, SUN[0], SUN[1], 640, [255, 196, 120], 0.5);
-    glow(ctx, SUN[0], SUN[1], 240, [255, 240, 200], 0.4);
+    glow(ctx, SUN[0], SUN[1], 640, [255, 196, 120], 0.18);
+    glow(ctx, SUN[0], SUN[1], 240, [255, 240, 200], 0.14);
     grade(ctx, 'sunset', { x: SUN[0], y: SUN[1], r: 1000, warm: [255, 170, 100], wa: 0.4, cool: [70, 40, 100], ca: 0.35, screen: 0.08 });
   },
 };

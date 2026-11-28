@@ -7,7 +7,7 @@
 // dawn, so the loop point is just another frame of a dissolve. Everything,
 // the dissolves too, moves on twos: a five-minute film has to fit in 20 MiB.
 
-import { SIZE, FPS, scratch, smooth, finish } from './kit.js';
+import { SIZE, WIDTH, LEFT, FPS, keepScenes, scratch, smooth, finish } from './kit.js';
 import { sheet } from './cats.js';
 import { dawn } from './scene-dawn.js';
 import { sill } from './scene-sill.js';
@@ -40,6 +40,7 @@ const twos = (f) => Math.floor(f / 2) * 2;
 
 function drawScene(ctx, sc, f, env) {
   ctx.save();
+  ctx.translate(-LEFT, 0);
   sc.draw(ctx, twos(f) / FPS, env);
   ctx.restore();
 }
@@ -47,7 +48,7 @@ function drawScene(ctx, sc, f, env) {
 let start = 0;
 const film = {
   slug: 'purr', title: 'purr', model: 'claude fable 5.2', year: 2026,
-  fps: FPS, size: SIZE, seed: 20261126, boilEvery: 2,
+  fps: FPS, size: SIZE, width: WIDTH, frameStep: 2, seed: 20261126, boilEvery: 2,
   scenes: ORDER.map(([sc, bars], i) => {
     const span = bars * BAR, from = start;
     start += span;
@@ -55,7 +56,14 @@ const film = {
       id: sc.id,
       dur: span / FPS,
       draw(ctx, t, R, env) {
-        if (env.look === 'cats') { sheet(ctx, env.sec); return; }
+        if (env.look === 'cats') {
+          ctx.fillStyle = '#eee2cb';
+          ctx.fillRect(0, 0, WIDTH, SIZE);
+          ctx.translate(-LEFT, 0);
+          sheet(ctx, env.sec);
+          return;
+        }
+        keepScenes([sc.id, ORDER[(i + 1) % ORDER.length][0].id]);
         const f = env.frame - from;
         drawScene(ctx, sc, f, env);
         const into = twos(f) - (span - XF);

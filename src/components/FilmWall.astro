@@ -57,6 +57,8 @@ const download = film.kind === "loop"
     <figure class="film-frame">
       <video
         id="film-player"
+        width={film.width ?? 1080}
+        height="1080"
         controls
         playsinline
         muted={!film.sound}
@@ -178,7 +180,7 @@ const download = film.kind === "loop"
 
   <footer class="museum-footer">
     <p>© {new Date().getFullYear()} Sean Higgins</p>
-    <p>1080 × 1080 <span aria-hidden="true">·</span> {film.sound ? "with sound" : "silent"} <span aria-hidden="true">·</span> {film.kind === "loop" ? "loops" : "drawn on twos"}</p>
+    <p>{film.width ?? 1080} × 1080 <span aria-hidden="true">·</span> {film.sound ? "with sound" : "silent"} <span aria-hidden="true">·</span> {film.kind === "loop" ? "loops" : "drawn on twos"}</p>
   </footer>
 </div>
 

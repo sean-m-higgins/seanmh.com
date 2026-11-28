@@ -3,7 +3,7 @@
 // curtain breathes at the window behind; a basket of folded laundry. Bars 13–16.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, soft, grade, setLight, bush, leaf, sunPatch, motes, drift, gesture, smooth, span, clamp, lerp,
   shadeOf, lightOf, INK, rd, mul32,
 } from './kit.js';
@@ -26,7 +26,7 @@ function roomLayer(g, R) {
   setLight(AFTER);
   // the wall
   g.fillStyle = vgrad(g, 0, QY0, [[0, shadeOf(WALL, 0.3)], [1, WALL]]);
-  g.fillRect(0, 0, SIZE, QY0 + 10);
+  g.fillRect(LEFT, 0, WIDTH, QY0 + 10);
   // a window at the back right, bright, with soft trees beyond
   const win = rect(640, 40, 360, 340);
   g.save(); g.clip(win);
@@ -34,7 +34,7 @@ function roomLayer(g, R) {
     h.fillStyle = vgrad(h, 40, 380, [[0, hex('#cfe3ec')], [1, hex('#f7f0da')]]);
     h.fillRect(600, 0, 480, 420);
     for (let i = 0; i < 60; i++) { h.fillStyle = css(mix(hex('#86ad5a'), hex('#d8e6a0'), Rr())); h.fill(ellipse(rd(Rr, 640, 1000), rd(Rr, 160, 380), rd(Rr, 20, 60), rd(Rr, 16, 40))); }
-  }), 0, 0);
+  }), LEFT, 0);
   g.restore();
   for (const r of [rect(620, 26, 400, 20), rect(620, 374, 400, 22), rect(620, 26, 22, 370), rect(998, 26, 22, 370), rect(810, 40, 14, 340)]) { cel(g, r, hex('#f2ece0'), { sd: 4, hd: 3 }); ink(g, r, 2.2); }
   // a small framed landscape painting on the wall, left
@@ -64,7 +64,7 @@ function roomLayer(g, R) {
   const rows = 9, cols = 9;
   let fi = 0;
   for (let j = 0; j < rows; j++) {
-    for (let i = -1; i <= cols; i++) {
+    for (let i = -6; i <= cols + 5; i++) {
       const v0 = j / rows, v1 = (j + 1) / rows, u0 = i / cols, u1 = (i + 1) / cols;
       const pts = [[colX(u0, v0), rowY(v0)], [colX(u1, v0), rowY(v0)], [colX(u1, v1), rowY(v1)], [colX(u0, v1), rowY(v1)]];
       const [c, kind] = FABRICS[(fi++ * 7 + j * 3) % FABRICS.length];
@@ -159,7 +159,7 @@ export const quilt = {
   id: 'quilt',
   draw(ctx, s) {
     setLight(AFTER);
-    ctx.drawImage(held('quilt:room', roomLayer), 0, 0);
+    ctx.drawImage(held('quilt:room', roomLayer), LEFT, 0);
     curtain(ctx, s);
     // kneading: one push per beat (64 BPM), the paws in turn
     const k = s * (64 / 60) / 2;

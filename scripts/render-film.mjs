@@ -116,7 +116,7 @@ const tag = look ? `${slug}-${look}` : slug;
 const chrome = await launchChrome();
 try {
   const { page, info } = await openStage(chrome, base);
-  console.log(`${slug}: ${info.frames} frames · ${info.duration}s · ${info.size}² @ ${info.fps} fps`);
+  console.log(`${slug}: ${info.frames} frames · ${info.duration}s · ${info.width}×${info.size} @ ${info.fps} fps`);
   await mkdir(join(ROOT, 'renders'), { recursive: true });
 
   if (opt('hash')) {
@@ -144,15 +144,19 @@ try {
     const frameDir = await mkdtemp(join(tmpdir(), 'film-loop-'));
     const enc = ffmpeg(['-f', 'image2pipe', '-framerate', String(info.fps), '-i', '-', '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation',
       '-crf', String(opt('crf') ?? 20), '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mp4]);
-    for (let i = from; i < to; i++) {
+    const frames = [];
+    for (let i = from; i < to; i += info.frameStep) {
       const buf = await png(page, i);
-      await writeFile(join(frameDir, `${String(i - from).padStart(4, '0')}.png`), buf);
-      if (!enc.stdin.write(buf)) await new Promise((ok) => enc.stdin.once('drain', ok));
+      const file = join(frameDir, `${String(i - from).padStart(4, '0')}.png`);
+      await writeFile(file, buf);
+      frames.push(file);
+      for (let j = i; j < Math.min(i + info.frameStep, to); j++) {
+        if (!enc.stdin.write(buf)) await new Promise((ok) => enc.stdin.once('drain', ok));
+      }
     }
     enc.stdin.end();
     await enc.done;
-    const frames = Array.from({ length: to - from }, (_, k) => join(frameDir, `${String(k).padStart(4, '0')}.png`));
-    await new Promise((ok, bad) => spawn('gifski', ['--quiet', '--fps', String(info.fps), '--width', '720', '--quality', '80', '-o', gif, ...frames], { stdio: 'inherit' })
+    await new Promise((ok, bad) => spawn('gifski', ['--quiet', '--fps', String(info.fps / info.frameStep), '--width', '720', '--quality', '80', '-o', gif, ...frames], { stdio: 'inherit' })
       .on('exit', (c) => (c === 0 ? ok() : bad(new Error(`gifski exited ${c}`)))));
     await rm(frameDir, { recursive: true, force: true });
     for (const f of [mp4, gif]) console.log(`${f}  ${((await stat(f)).size / 1048576).toFixed(2)} MiB`);
@@ -175,8 +179,10 @@ try {
         : ffmpeg(['-f', 'image2pipe', '-framerate', String(info.fps), '-i', '-', ...audioIn,
           '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-crf', String(opt('crf') ?? 20),
           '-pix_fmt', 'yuv420p', ...audioOut, '-movflags', '+faststart', out]);
+      let buf;
       for (let i = from; i < to; i++) {
-        if (!enc.stdin.write(await png(page, i))) await new Promise((ok) => enc.stdin.once('drain', ok));
+        if (i === from || i % info.frameStep === 0) buf = await png(page, i);
+        if (!enc.stdin.write(buf)) await new Promise((ok) => enc.stdin.once('drain', ok));
         if ((i - from) % 48 === 0) process.stdout.write(`\r  frame ${i}/${to - 1}`);
       }
       enc.stdin.end();

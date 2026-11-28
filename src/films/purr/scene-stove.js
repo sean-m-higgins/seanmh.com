@@ -4,7 +4,7 @@
 // Sunny is a tripod with a bob tail: the loaf tucks his legs and shows the bob.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, grade, setLight, gesture, smooth, span, drift, blink, clamp, shadeOf, lightOf, INK, rd, mul32,
   shadow, lit, planks, steam, books, stars,
 } from './kit.js';
@@ -19,7 +19,7 @@ function room(g, R) {
   setLight(FIRE_L);
   const wg = g.createRadialGradient(540, 620, 60, 540, 620, 760);
   wg.addColorStop(0, css(lightOf(WALL, 1.2, [255, 170, 110]))); wg.addColorStop(0.5, css(WALL)); wg.addColorStop(1, css(shadeOf(WALL, 1.6)));
-  g.fillStyle = wg; g.fillRect(0, 0, SIZE, FLOOR_Y);
+  g.fillStyle = wg; g.fillRect(LEFT, 0, WIDTH, FLOOR_Y);
   // a window at the left: night, a few stars
   const win = rect(70, 90, 240, 330);
   g.fillStyle = vgrad(g, 90, 420, [[0, hex('#182048')], [1, hex('#34426e')]]); g.fill(win);
@@ -36,7 +36,7 @@ function room(g, R) {
 
   // the floor, the stone hearth, the rug
   planks(g, R, FLOOR_Y, SIZE, { vy: 240, n: 10, base: [104, 70, 60] });
-  const bb = rect(0, FLOOR_Y - 26, SIZE, 28);
+  const bb = rect(LEFT, FLOOR_Y - 26, WIDTH, 28);
   cel(g, bb, hex('#6f5a5e'), { sd: 5, hd: 0 }); ink(g, bb, 2, [18, 12, 18]);
   const hearth = poly([[300, FLOOR_Y - 8], [780, FLOOR_Y - 8], [830, FLOOR_Y + 76], [250, FLOOR_Y + 76]]);
   cel(g, hearth, hex('#8a8088'), { sd: 0, hd: 0 });
@@ -131,7 +131,17 @@ export const stove = {
   id: 'stove',
   draw(ctx, s) {
     setLight(FIRE_L);
-    ctx.drawImage(held('stove:room', room), 0, 0);
+    ctx.drawImage(held('stove:room', room), LEFT, 0);
+    ctx.drawImage(held('stove:logs', (g) => {
+      for (const [x, y] of [[-325, 829], [-249, 835], [-172, 828], [-285, 767], [-207, 763], [-245, 701]]) {
+        const bark = poly([[x, y - 36], [x + 77, y - 71], [x + 87, y - 11], [x, y + 38]]);
+        cel(g, bark, hex('#67483c'), { sd: 9 }); ink(g, bark, 2);
+        const end = ellipse(x, y, 39, 37, -.21);
+        cel(g, end, hex('#c18e63'), { sd: 6, hd: 3 }); ink(g, end, 2);
+        for (const r of [10, 21, 30]) ink(g, ellipse(x + 1, y, r, r * .83, -.21), 1.5, hex('#916344'));
+        ink(g, P(`M${x - 34} ${y + 8}l19 -7 8 4`), 2, hex('#755449'));
+      }
+    }), LEFT, 0);
     fire(ctx, s);
     steam(ctx, 420, 352, s, { h: 130, w: 16, a: 0.4, c: [255, 232, 214] });
     // the fire's light on the hearth and the rug

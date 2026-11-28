@@ -4,7 +4,7 @@
 // Sunny is a tripod with a bob tail: the loaf tucks his legs and shows the bob.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, grade, setLight, gesture, smooth, span, drift, blink, clamp, shadeOf, lightOf, INK, rd, mul32,
   shadow, lit, planks, woodGrain, books,
 } from './kit.js';
@@ -17,8 +17,8 @@ const FLOOR_Y = 900;
 
 function room(g, R) {
   setLight(TANK);
-  g.fillStyle = lgrad(g, 0, 0, SIZE, 0, [[0, shadeOf(WALL, 0.8)], [0.6, WALL], [1, lightOf(WALL, 0.3, [180, 230, 230])]]);
-  g.fillRect(0, 0, SIZE, FLOOR_Y);
+  g.fillStyle = lgrad(g, LEFT, 0, RIGHT, 0, [[0, shadeOf(WALL, 0.8)], [0.6, WALL], [1, lightOf(WALL, 0.3, [180, 230, 230])]]);
+  g.fillRect(LEFT, 0, WIDTH, FLOOR_Y);
   // a shelf of books above the tank, and a window at the left going grey
   const sh = rect(470, 150, 520, 16);
   cel(g, sh, WOOD, { sd: 5, hd: 0 }); ink(g, sh, 2.2);
@@ -37,7 +37,7 @@ function room(g, R) {
 
   // the floor
   planks(g, R, FLOOR_Y, SIZE, { vy: 260, n: 10, base: [112, 86, 92] });
-  const bb = rect(0, FLOOR_Y - 26, SIZE, 28);
+  const bb = rect(LEFT, FLOOR_Y - 26, WIDTH, 28);
   cel(g, bb, hex('#aab0c0'), { sd: 5, hd: 0 }); ink(g, bb, 2.2);
 
   // the sideboard
@@ -173,13 +173,21 @@ export const fish = {
   id: 'fish',
   draw(ctx, s) {
     setLight(TANK);
-    ctx.drawImage(held('fish:room', room), 0, 0);
+    ctx.drawImage(held('fish:room', room), LEFT, 0);
+    // Refracted bands drift over the near wall as the water moves.
+    ctx.save();
+    ctx.translate(1200, 550); ctx.scale(1, .18);
+    for (let i = 0; i < 4; i++) {
+      const phase = TAU * s / 15 + i;
+      glow(ctx, 26 * Math.sin(phase), i * 190 + 25 * Math.cos(phase), 184, [106, 210, 199], .11);
+    }
+    ctx.restore();
     weed(ctx, s);
     fishes(ctx, s);
-    ctx.drawImage(held('fish:frame', tankFrame), 0, 0);
+    ctx.drawImage(held('fish:frame', tankFrame), LEFT, 0);
     // the tank lights the room
     glow(ctx, 720, 440, 620, [120, 230, 220], 0.3);
-    ctx.drawImage(held('fish:pouf', pouf), 0, 0);
+    ctx.drawImage(held('fish:pouf', pouf), LEFT, 0);
     // Sunny, facing the tank; his head goes where the goldfish goes
     const [gx, gy] = goldAt(s);
     const hx = 250 + 92 * 0.86, hy = 800 - 212 * 0.86;

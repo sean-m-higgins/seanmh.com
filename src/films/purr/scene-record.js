@@ -4,7 +4,7 @@
 // Bars 57–60.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, grade, setLight, gesture, smooth, span, drift, blink, clamp, shadeOf, lightOf, INK, rd, mul32,
   shadow, lit, motes, woodGrain, vine, pot, bush,
 } from './kit.js';
@@ -17,8 +17,8 @@ const REC = [606, 566, 148, 47]; // the record: centre, radii
 
 function room(g, R) {
   setLight(EVE);
-  g.fillStyle = lgrad(g, 0, 0, SIZE, 0, [[0, shadeOf(WALL, 1.1)], [0.6, WALL], [1, lightOf(WALL, 0.5)]]);
-  g.fillRect(0, 0, SIZE, SIZE);
+  g.fillStyle = lgrad(g, LEFT, 0, RIGHT, 0, [[0, shadeOf(WALL, 1.1)], [0.6, WALL], [1, lightOf(WALL, 0.5)]]);
+  g.fillRect(LEFT, 0, WIDTH, SIZE);
   // a wall shelf with a trailing plant, top left
   const sh = rect(40, 190, 300, 14);
   cel(g, sh, TEAK, { sd: 4, hd: 0 }); ink(g, sh, 2.2);
@@ -35,9 +35,9 @@ function room(g, R) {
   };
   sleeve(214, 190, 116, -0.06, '#e8d8b8', (h, z) => { h.fillStyle = css(hex('#c9584a')); h.fill(ellipse(z / 2, -z / 2, z * 0.3, z * 0.3)); h.fillStyle = css(hex('#2f4858')); h.fillRect(0, -z * 0.22, z, z * 0.08); });
   // the floor: a dark rug
-  g.fillStyle = vgrad(g, 940, SIZE, [[0, hex('#4a3038')], [1, hex('#38242c')]]); g.fillRect(0, 940, SIZE, 140);
-  g.fillStyle = css(hex('#7a4a44')); g.fillRect(0, 990, SIZE, 90);
-  g.strokeStyle = css(hex('#c99a6a'), 0.5); g.lineWidth = 5; g.beginPath(); g.moveTo(0, 1012); g.lineTo(SIZE, 1012); g.stroke();
+  g.fillStyle = vgrad(g, 940, SIZE, [[0, hex('#4a3038')], [1, hex('#38242c')]]); g.fillRect(LEFT, 940, WIDTH, 140);
+  g.fillStyle = css(hex('#7a4a44')); g.fillRect(LEFT, 990, WIDTH, 90);
+  g.strokeStyle = css(hex('#c99a6a'), 0.5); g.lineWidth = 5; g.beginPath(); g.moveTo(LEFT, 1012); g.lineTo(RIGHT, 1012); g.stroke();
 
   // --- the console: legs, the case, an open bay of records, two doors
   shadow(g, ellipse(540, 952, 520, 22), [60, 30, 50], 0.5, 4);
@@ -129,7 +129,20 @@ export const record = {
   id: 'record',
   draw(ctx, s) {
     setLight(EVE);
-    ctx.drawImage(held('record:room', room), 0, 0);
+
+    ctx.drawImage(held('record:room', room), LEFT, 0);
+    ctx.drawImage(held('record:speakers', (g) => {
+      for (const x of [-300, 1190]) {
+        const cabinet = rrect(x, 497, 170, 447, 9);
+        cel(g, cabinet, hex('#76503c'), { sd: 13, hd: 6 }); ink(g, cabinet, 2.5);
+        g.fillStyle = '#473d42'; g.fill(rrect(x + 11, 512, 148, 416, 7));
+        for (const [y, r] of [[595, 29], [785, 61]]) {
+          for (const [k, c] of [[1, '#272631'], [.87, '#615258'], [.71, '#453e49'], [.33, '#302e39']]) {
+            g.fillStyle = c; g.fill(ellipse(x + 85, y, k * r, k * r));
+          }
+        }
+      }
+    }), LEFT, 0);
     disc(ctx, s);
     const beat = s * (64 / 60);
     // the meter's needle kicks on each beat and falls back

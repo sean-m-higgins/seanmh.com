@@ -5,7 +5,7 @@
 // shows at the back.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, soft, grade, setLight, bush, leaf, sunPatch, motes, drift, gesture, smooth, span,
   shadeOf, lightOf, INK, rd, mul32,
 } from './kit.js';
@@ -19,7 +19,7 @@ function room(g, R) {
   setLight(LATE);
   // the wall, with a bookshelf's lower shelves at the right
   g.fillStyle = vgrad(g, 0, BASE_Y, [[0, shadeOf(WALL, 0.25)], [1, WALL]]);
-  g.fillRect(0, 0, SIZE, BASE_Y);
+  g.fillRect(LEFT, 0, WIDTH, BASE_Y);
   const shelf = (x, y, w, h) => {
     const p = rect(x, y, w, h);
     cel(g, p, hex('#9a6a44'), { sd: 6, hd: 4 });
@@ -27,15 +27,15 @@ function room(g, R) {
   };
   // shelf carcass
   g.fillStyle = css(hex('#5d3d2a'));
-  g.fillRect(700, -10, 380, BASE_Y + 14);
+  g.fillRect(700, -10, RIGHT - 700, BASE_Y + 14);
   shelf(690, -10, 22, BASE_Y + 16);
-  shelf(700, 110, 380, 18);
-  shelf(700, BASE_Y - 4, 380, 18);
+  shelf(700, 110, RIGHT - 700, 18);
+  shelf(700, BASE_Y - 4, RIGHT - 700, 18);
   // books on the shelves: spines in muted colours, a few leaning
   const spines = ['#7d4a3a', '#c9a35a', '#4f6a7a', '#a35b4a', '#6b7a4a', '#d8c7a0', '#8a5f7a', '#3f5268', '#b8774a'];
   for (const [y0, y1] of [[-10, 110], [128, BASE_Y - 4]]) {
     let x = 716;
-    while (x < 1080) {
+    while (x < RIGHT) {
       const w = rd(R, 18, 34), h = (y1 - y0) * rd(R, 0.7, 0.94);
       if (R() < 0.12 && x > 760) { x += rd(R, 20, 40); continue; } // a gap
       const lean = R() < 0.1 ? rd(R, -0.18, -0.08) : 0;
@@ -50,16 +50,16 @@ function room(g, R) {
     }
   }
   // the baseboard
-  const bb = rect(0, BASE_Y - 26, 690, 28);
+  const bb = rect(LEFT, BASE_Y - 26, 690 - LEFT, 28);
   cel(g, bb, hex('#f3ead8'), { sd: 6, hd: 0 }); ink(g, bb, 2.2);
 
   // the floor: planks running toward us, in gentle perspective
-  const fl = poly([[0, BASE_Y], [SIZE, BASE_Y], [SIZE, SIZE], [0, SIZE]]);
+  const fl = poly([[LEFT, BASE_Y], [RIGHT, BASE_Y], [RIGHT, SIZE], [LEFT, SIZE]]);
   g.fillStyle = vgrad(g, BASE_Y, SIZE, [[0, shadeOf(FLOOR, 0.5)], [1, FLOOR]]);
   g.fill(fl);
   const vx = 540, vy = -900; // vanishing point above the frame
   g.save(); g.clip(fl);
-  for (let i = -14; i <= 14; i++) {
+  for (let i = -23; i <= 23; i++) {
     const xb = 540 + i * 92;
     const t = (BASE_Y - vy) / (SIZE - vy);
     const xt = vx + (xb - vx) * t;
@@ -83,7 +83,7 @@ function room(g, R) {
   g.restore();
   // shade under the shelf
   g.fillStyle = vgrad(g, BASE_Y, BASE_Y + 60, [[0, [40, 20, 20], 0.35], [1, [40, 20, 20], 0]]);
-  g.fillRect(0, BASE_Y, SIZE, 60);
+  g.fillRect(LEFT, BASE_Y, WIDTH, 60);
 
   // the rug: a round braided rug, coils of soft colour
   const rx = 560, ry = 650;
@@ -162,7 +162,7 @@ export const sunpatch = {
   id: 'sunpatch',
   draw(ctx, s) {
     setLight(LATE);
-    ctx.drawImage(held('sunpatch:room', room), 0, 0);
+    ctx.drawImage(held('sunpatch:room', room), LEFT, 0);
     // Sunny's shadow, soft, on the rug
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
@@ -182,7 +182,7 @@ export const sunpatch = {
     ctx.restore();
     // dust in the beam
     motes(ctx, 21, 70, [180, 0, 800, 900], s, { a: 0.85, r: 2, inside: (x, y) => y > 120 && x > 160 + (y - 300) * 0.2 && x < 780 + (y - 330) * 0.3 });
-    ctx.drawImage(soft('sunpatch:near', 6, near), 0, 0);
+    ctx.drawImage(soft('sunpatch:near', 6, near), LEFT, 0);
     grade(ctx, 'sunpatch', { x: 330, y: 300, r: 950, warm: [255, 200, 120], wa: 0.5 });
   },
 };

@@ -4,7 +4,7 @@
 // wall and the bed, and the cat yawns without waking. Bars 1–4.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, soft, grade, setLight, gesture, smooth, span, drift, shadeOf, lightOf, INK, rd, mul32,
   shadow, lit, planks, stars, woodGrain,
 } from './kit.js';
@@ -40,11 +40,11 @@ function outside(g, R) {
 
 function room(g, R) {
   setLight(DAWN);
-  g.fillStyle = lgrad(g, 0, 0, SIZE, 0, [[0, lightOf(WALL, 0.3, [220, 190, 220])], [0.5, WALL], [1, shadeOf(WALL, 0.7)]]);
-  g.fillRect(0, 0, SIZE, FLOOR_Y);
+  g.fillStyle = lgrad(g, LEFT, 0, RIGHT, 0, [[0, lightOf(WALL, 0.3, [220, 190, 220])], [0.5, WALL], [1, shadeOf(WALL, 0.7)]]);
+  g.fillRect(LEFT, 0, WIDTH, FLOOR_Y);
   // the window: its view, the glass's cool sheen, the frame
   g.save(); g.beginPath(); g.rect(WIN[0], WIN[1], WIN[2] - WIN[0], WIN[3] - WIN[1]); g.clip();
-  g.drawImage(soft('dawn:out', 2.5, outside), 0, 0);
+  g.drawImage(soft('dawn:out', 2.5, outside), LEFT, 0);
   g.fillStyle = lgrad(g, WIN[0], WIN[1], WIN[2], WIN[3], [[0, [255, 255, 255], 0], [0.44, [255, 255, 255], 0], [0.5, [236, 232, 255], 0.14], [0.6, [255, 255, 255], 0]]);
   g.fillRect(WIN[0], WIN[1], 420, 460);
   g.restore();
@@ -77,8 +77,8 @@ function room(g, R) {
   // the floor and a rug
   planks(g, R, FLOOR_Y, SIZE, { vy: 300, n: 11, base: [116, 92, 110] });
   g.fillStyle = vgrad(g, FLOOR_Y, FLOOR_Y + 50, [[0, [30, 24, 50], 0.4], [1, [30, 24, 50], 0]]);
-  g.fillRect(0, FLOOR_Y, SIZE, 50);
-  const bb = rect(0, FLOOR_Y - 24, SIZE, 26);
+  g.fillRect(LEFT, FLOOR_Y, WIDTH, 50);
+  const bb = rect(LEFT, FLOOR_Y - 24, WIDTH, 26);
   cel(g, bb, hex('#b9b4cc'), { sd: 5, hd: 0 }); ink(g, bb, 2.2);
   const rug = poly([[330, 960], [1000, 960], [1080, 1080], [260, 1080]]);
   cel(g, rug, hex('#b98a8a'), { sd: 0, hd: 0 });
@@ -171,7 +171,7 @@ export const dawn = {
   id: 'dawn',
   draw(ctx, s) {
     setLight(DAWN);
-    ctx.drawImage(held('dawn:room', room), 0, 0);
+    ctx.drawImage(held('dawn:room', room), LEFT, 0);
     // the sun comes up behind the roofs
     const up = smooth(span(s, 4.5, 9.5));
     ctx.save();
@@ -187,7 +187,7 @@ export const dawn = {
       sparrow(ctx, x, y, s, hop);
     }
     ctx.restore();
-    if (up > 0) { ctx.save(); ctx.globalAlpha = up; ctx.drawImage(held('dawn:sunbar', sunbar), 0, 0); ctx.restore(); }
+    if (up > 0) { ctx.save(); ctx.globalAlpha = up; ctx.drawImage(held('dawn:sunbar', sunbar), LEFT, 0); ctx.restore(); }
 
     // the clock's second hand steps once a beat
     const tick = Math.floor(s * (64 / 60));

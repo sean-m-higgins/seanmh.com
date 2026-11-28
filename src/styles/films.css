@@ -129,7 +129,7 @@ button, video { font: inherit; }
   background: var(--paper-deep);
   border-bottom: 1px solid var(--line);
 }
-.film-frame video { display: block; width: min(100%, 52rem); aspect-ratio: 1; background: #171715; box-shadow: 0 1.2rem 3.6rem rgba(41, 37, 29, 0.13); }
+.film-frame video { display: block; width: min(100%, 52rem); height: auto; background: #171715; box-shadow: 0 1.2rem 3.6rem rgba(41, 37, 29, 0.13); }
 
 .work-label { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; padding: 1.6rem var(--gutter) 2rem; border-bottom: 1px solid var(--line); }
 .work-label h1 { margin: 0.15rem 0 0.35rem; font-family: var(--serif); font-size: clamp(2rem, 4vw, 3.4rem); font-weight: 400; font-style: italic; letter-spacing: -0.035em; }

@@ -3,7 +3,7 @@
 // The tabby looks up, licks her lips, blinks, and goes back to it. Bars 9–12.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, grade, setLight, gesture, smooth, span, drift, blink, lerp, shadeOf, lightOf, INK, rd, mul32,
   shadow, lit, motes, sunPatch,
 } from './kit.js';
@@ -17,8 +17,8 @@ const px = (x, y) => 540 + (x - 540) * ((y - VY) / (SIZE - VY)); // a floor x at
 function room(g, R) {
   setLight(MORN);
   // the lower cabinets fill the top of the frame: we are down at cat height
-  g.fillStyle = css(NAVY); g.fillRect(0, 0, SIZE, FLOOR_Y);
-  for (let i = 0; i < 4; i++) {
+  g.fillStyle = css(NAVY); g.fillRect(LEFT, 0, WIDTH, FLOOR_Y);
+  for (let i = -2; i < 6; i++) {
     const x = 20 + i * 270;
     const door = rect(x, -20, 250, 430);
     cel(g, door, NAVY, { sd: 8, hd: 5, hi: lightOf(NAVY, 0.5) }); ink(g, door, 2.4, [22, 24, 40]);
@@ -29,7 +29,7 @@ function room(g, R) {
     cel(g, hd, hex('#d2ab62'), { sd: 3, hd: 3 }); ink(g, hd, 1.8, [40, 28, 24]);
   }
   // the toe-kick, in shadow
-  g.fillStyle = css(hex('#22283a')); g.fillRect(0, 410, SIZE, FLOOR_Y - 410);
+  g.fillStyle = css(hex('#22283a')); g.fillRect(LEFT, 410, WIDTH, FLOOR_Y - 410);
   // a striped tea towel over a door, the one that hangs there all day
   const tw = P('M556 -10 L640 -10 L646 250 L550 250 Z');
   cel(g, tw, hex('#efe6d6'), { sd: 10, hd: 0 });
@@ -52,7 +52,7 @@ function room(g, R) {
     }
   }
   g.fillStyle = vgrad(g, FLOOR_Y, FLOOR_Y + 90, [[0, [30, 26, 50], 0.5], [1, [30, 26, 50], 0]]);
-  g.fillRect(0, FLOOR_Y, SIZE, 90);
+  g.fillRect(LEFT, FLOOR_Y, WIDTH, 90);
 
   // a paper sack of kibble at the left, its top rolled down
   g.fillStyle = css([60, 40, 60], 0.3); g.fill(ellipse(150, 742, 130, 20));
@@ -141,7 +141,7 @@ export const breakfast = {
   id: 'breakfast',
   draw(ctx, s) {
     setLight(MORN);
-    ctx.drawImage(held('breakfast:room', room), 0, 0);
+    ctx.drawImage(held('breakfast:room', room), LEFT, 0);
     const beat = s * (64 / 60);
     // crunching: a small dip of the head twice a beat, with pauses
     const crunch = (ph, rest) => (rest ? 0 : Math.max(0, Math.sin(TAU * (beat * 2 + ph))));

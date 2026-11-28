@@ -4,7 +4,7 @@
 // then looks up as if nothing happened. Bars 65–68.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, soft, grade, setLight, gesture, smooth, span, drift, blink, clamp, lerp, shadeOf, lightOf, INK, rd, mul32,
   shadow, lit, woodGrain, books, stars, pot, bush, motes,
 } from './kit.js';
@@ -31,11 +31,11 @@ function sky(g, R) {
 
 function room(g, R) {
   setLight(DESK);
-  g.fillStyle = lgrad(g, 0, 0, SIZE, 0, [[0, lightOf(WALL, 0.7, [255, 200, 140])], [0.45, WALL], [1, shadeOf(WALL, 1)]]);
-  g.fillRect(0, 0, SIZE, SIZE);
+  g.fillStyle = lgrad(g, LEFT, 0, RIGHT, 0, [[0, lightOf(WALL, 0.7, [255, 200, 140])], [0.45, WALL], [1, shadeOf(WALL, 1)]]);
+  g.fillRect(LEFT, 0, WIDTH, SIZE);
   // the window: night over the town, a blind half down
   g.save(); g.beginPath(); g.rect(420, 70, 480, 450); g.clip();
-  g.drawImage(soft('desk:sky', 2, sky), 0, 0);
+  g.drawImage(soft('desk:sky', 2, sky), LEFT, 0);
   g.restore();
   for (const r of [rect(404, 54, 512, 18), rect(404, 518, 512, 22), rect(404, 54, 18, 480), rect(898, 54, 18, 480), rect(652, 70, 14, 450)]) { cel(g, r, hex('#6a6e8a'), { sd: 4, hd: 2 }); ink(g, r, 2, [16, 14, 26]); }
   for (let i = 0; i < 3; i++) { const sl = rect(418, 70 + i * 22, 484, 15); cel(g, sl, hex('#b9b4c4'), { sd: 4, hd: 0 }); ink(g, sl, 1.4, [16, 14, 26], 0.7); }
@@ -59,15 +59,15 @@ function room(g, R) {
   pin(266, 326, 60, 60, -0.08, '#e7b9b0', () => { g.fillStyle = css(hex('#c9584a')); g.fill(P('M0 50 C-30 28 -18 8 0 22 C18 8 30 28 0 50 Z')); });
 
   // the desk: its top seen from above, the front with a drawer
-  const front = rect(0, EDGE + 18, SIZE, SIZE - EDGE);
-  cel(g, front, shadeOf(WOOD, 0.5), { sd: 0, hd: 0 }); woodGrain(g, R, front, 0, EDGE + 18, SIZE, 300, { c: [40, 22, 26], a: 0.3, gap: 8 });
+  const front = rect(LEFT, EDGE + 18, WIDTH, SIZE - EDGE);
+  cel(g, front, shadeOf(WOOD, 0.5), { sd: 0, hd: 0 }); woodGrain(g, R, front, LEFT, EDGE + 18, WIDTH, 300, { c: [40, 22, 26], a: 0.3, gap: 8 });
   const drawer = rect(330, EDGE + 60, 420, 170); ink(g, drawer, 2, [26, 16, 22], 0.9);
   const pull = rrect(500, EDGE + 128, 80, 16, 8); cel(g, pull, hex('#c9a45a'), { sd: 4, hd: 3 }); ink(g, pull, 2, [26, 16, 22]);
-  const top = poly([[0, BACK], [SIZE, BACK], [SIZE, EDGE], [0, EDGE]]);
+  const top = poly([[LEFT, BACK], [RIGHT, BACK], [RIGHT, EDGE], [LEFT, EDGE]]);
   g.fillStyle = vgrad(g, BACK, EDGE, [[0, shadeOf(WOOD, 0.3)], [1, lightOf(WOOD, 0.2)]]); g.fill(top);
-  woodGrain(g, R, top, 0, BACK, SIZE, EDGE - BACK, { c: [50, 28, 26], a: 0.28, gap: 7 });
+  woodGrain(g, R, top, LEFT, BACK, WIDTH, EDGE - BACK, { c: [50, 28, 26], a: 0.28, gap: 7 });
   ink(g, top, 2.6, [26, 16, 22]);
-  const lip = rect(0, EDGE, SIZE, 20);
+  const lip = rect(LEFT, EDGE, WIDTH, 20);
   cel(g, lip, WOOD, { sd: 6, hd: 0 }); ink(g, lip, 2.4, [26, 16, 22]);
 
   // the lamp's pool of light on the desk
@@ -125,7 +125,16 @@ export const desk = {
   id: 'desk',
   draw(ctx, s) {
     setLight(DESK);
-    ctx.drawImage(held('desk:room', room), 0, 0);
+    ctx.drawImage(held('desk:room', room), LEFT, 0);
+    ctx.drawImage(held('desk:papers', (g, R) => {
+      for (const [x, y, angle] of [[-318, 508, -.09], [-192, 541, .08], [-245, 626, -.05]]) {
+        g.save(); g.translate(x, y); g.rotate(angle);
+        g.fillStyle = '#c5b59d'; g.fillRect(0, 0, 82, 104);
+        g.fillStyle = '#755f59'; g.fill(ellipse(42, 8, 4, 4));
+        for (let row = 0; row < 4; row++) g.fillRect(12, 31 + 12 * row, rd(R, 22, 57), 1.8);
+        g.restore();
+      }
+    }), LEFT, 0);
     // three taps; after the third the pencil goes over the edge
     // each tap lands on a beat of the soundtrack (beats 6, 9 and 11 of the scene), where a high note answers it
     const taps = [5.38, 8.19, 10.06];

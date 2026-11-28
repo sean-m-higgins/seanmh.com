@@ -3,8 +3,8 @@
 // tip curls. The city and a high summer sky beyond. Bars 9–12.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
-  held, soft, grade, setLight, bush, vine, lavender, leaf, drift, gesture, smooth, span, clamp,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  pot, held, soft, grade, setLight, bush, vine, lavender, leaf, drift, gesture, smooth, span, clamp,
   shadeOf, lightOf, INK, rd, mul32,
 } from './kit.js';
 import { COATS, sit } from './cats.js';
@@ -14,7 +14,7 @@ const RAIL_Y = 520, FLOOR_Y = 600;
 
 function city(g, R) {
   g.fillStyle = vgrad(g, 0, FLOOR_Y, [[0, hex('#6fa6d6')], [0.6, hex('#a9cde6')], [1, hex('#e5eef0')]]);
-  g.fillRect(0, 0, SIZE, FLOOR_Y + 40);
+  g.fillRect(LEFT, 0, WIDTH, FLOOR_Y + 40);
   // big summer clouds
   const cloud = (cx, cy, w) => {
     for (let k = 0; k < 9; k++) {
@@ -25,8 +25,8 @@ function city(g, R) {
   };
   cloud(260, 170, 170); cloud(820, 120, 140); cloud(620, 300, 90);
   // the far city: pale towers
-  let x = -20;
-  while (x < SIZE) {
+  let x = LEFT - 20;
+  while (x < RIGHT) {
     const w = rd(R, 50, 110), h = rd(R, 90, 260);
     g.fillStyle = css(mix(hex('#b8c6d6'), hex('#dfe6ea'), R() * 0.5));
     g.fillRect(x, 560 - h, w, h + 60);
@@ -34,8 +34,8 @@ function city(g, R) {
     x += w + rd(R, -10, 4);
   }
   // nearer roofs and trees, warmer
-  x = -40;
-  while (x < SIZE) {
+  x = LEFT - 40;
+  while (x < RIGHT) {
     const w = rd(R, 110, 200), h = rd(R, 50, 110);
     g.fillStyle = css(hex('#c98a6a'));
     g.fill(poly([[x, 620], [x, 590 - h], [x + w / 2, 560 - h], [x + w, 590 - h], [x + w, 620]]));
@@ -43,51 +43,51 @@ function city(g, R) {
     x += w + rd(R, 20, 50);
   }
   for (let i = 0; i < 18; i++) {
-    const tx = rd(R, 0, SIZE), ty = rd(R, 520, 590);
+    const tx = rd(R, LEFT, RIGHT), ty = rd(R, 520, 590);
     g.fillStyle = css(mix(hex('#6f9a4c'), hex('#a9c46a'), R())); g.fill(ellipse(tx, ty, rd(R, 30, 60), rd(R, 22, 40)));
   }
 }
 
 function balconyLayer(g, R) {
   setLight(NOON);
-  g.drawImage(soft('balcony:city', 4, city), 0, 0);
+  g.drawImage(soft('balcony:city', 4, city), LEFT, 0);
   // the floor: warm terracotta tiles in perspective
-  const fl = poly([[0, FLOOR_Y], [SIZE, FLOOR_Y], [SIZE, SIZE], [0, SIZE]]);
+  const fl = poly([[LEFT, FLOOR_Y], [RIGHT, FLOOR_Y], [RIGHT, SIZE], [LEFT, SIZE]]);
   g.fillStyle = vgrad(g, FLOOR_Y, SIZE, [[0, hex('#c97c55')], [1, hex('#b2643f')]]);
   g.fill(fl);
   g.save(); g.clip(fl);
   g.strokeStyle = css(hex('#e9c9a6'), 0.8); g.lineWidth = 3;
   let y = FLOOR_Y, step = 40;
-  while (y < SIZE) { g.beginPath(); g.moveTo(0, y); g.lineTo(SIZE, y); g.stroke(); y += step; step *= 1.22; }
+  while (y < SIZE) { g.beginPath(); g.moveTo(LEFT, y); g.lineTo(RIGHT, y); g.stroke(); y += step; step *= 1.22; }
   for (let i = -12; i <= 12; i++) {
     g.beginPath(); g.moveTo(540 + i * 70, FLOOR_Y); g.lineTo(540 + i * 70 * 3.2, SIZE); g.stroke();
   }
   // a few tiles a shade different
   for (let k = 0; k < 14; k++) {
     g.fillStyle = css(R() < 0.5 ? hex('#d98a60') : hex('#a85a38'), 0.35);
-    g.fill(ellipse(rd(R, 0, SIZE), rd(R, FLOOR_Y + 40, SIZE), rd(R, 30, 60), rd(R, 10, 25)));
+    g.fill(ellipse(rd(R, LEFT, RIGHT), rd(R, FLOOR_Y + 40, SIZE), rd(R, 30, 60), rd(R, 10, 25)));
   }
   g.restore();
   // the wall the balcony hangs from, behind on the left edge? No: the railing.
   // a low wall below the railing, then iron railing on top
-  const wall = rect(0, RAIL_Y + 20, SIZE, FLOOR_Y - RAIL_Y - 20);
+  const wall = rect(LEFT, RAIL_Y + 20, WIDTH, FLOOR_Y - RAIL_Y - 20);
   cel(g, wall, hex('#efe4d2'), { sd: 0, hd: 0 });
   g.fillStyle = vgrad(g, RAIL_Y + 20, FLOOR_Y, [[0, [255, 255, 255], 0], [1, [120, 90, 100], 0.25]]);
   g.fill(wall);
   ink(g, wall, 2.4);
   const iron = hex('#3e4a4a');
   g.lineCap = 'round';
-  const top = rect(0, 248, SIZE, 14);
+  const top = rect(LEFT, 248, WIDTH, 14);
   cel(g, top, iron, { sd: 4, hd: 4, hi: hex('#7a8a86') }); ink(g, top, 2);
-  for (let x = 20; x < SIZE; x += 54) {
+  for (let x = LEFT + 20; x < RIGHT; x += 54) {
     const bar = rect(x, 262, 9, RAIL_Y + 20 - 262);
     g.fillStyle = css(iron); g.fill(bar);
     g.fillStyle = css(hex('#7a8a86')); g.fillRect(x + 6, 262, 2, RAIL_Y + 20 - 262);
   }
   // a second rail, and a ring between the rails in every gap
-  const low = rect(0, 304, SIZE, 8);
+  const low = rect(LEFT, 304, WIDTH, 8);
   cel(g, low, iron, { sd: 3, hd: 3, hi: hex('#7a8a86') }); ink(g, low, 1.6);
-  for (let x = 20; x < SIZE; x += 54) ink(g, ellipse(x + 31.5, 283, 13, 13), 4.5, iron);
+  for (let x = LEFT + 20; x < RIGHT; x += 54) ink(g, ellipse(x + 31.5, 283, 13, 13), 4.5, iron);
   // window boxes hung on the rail: herbs spilling over
   for (const [bx, w] of [[30, 300], [720, 330]]) {
     bush(g, mul32(bx), bx + w / 2, 196, w * 0.55, 80, { n: 70, L: 34, W: 13, lit: 0.6 });
@@ -138,7 +138,7 @@ function balconyLayer(g, R) {
 /** The butterfly's flight: a slow figure-of-eight over the plants, continuous in s. */
 function flight(s) {
   const u = TAU * s / 15;
-  return [520 + 300 * Math.sin(u) + 40 * Math.sin(3.1 * u), 300 + 110 * Math.sin(2 * u + 0.6) + 18 * Math.sin(7 * u)];
+  return [520 + 630 * Math.sin(u) + 40 * Math.sin(3.1 * u), 300 + 110 * Math.sin(2 * u + 0.6) + 18 * Math.sin(7 * u)];
 }
 
 function butterfly(ctx, x, y, s) {
@@ -164,7 +164,13 @@ export const balcony = {
   id: 'balcony',
   draw(ctx, s) {
     setLight(NOON);
-    ctx.drawImage(held('balcony:layer', balconyLayer), 0, 0);
+    ctx.drawImage(held('balcony:layer', balconyLayer), LEFT, 0);
+    ctx.drawImage(held('balcony:herbs', (g, R) => {
+      for (const [x, y, k] of [[-270, 803, .9], [1320, 890, 1.15]]) {
+        bush(g, R, x, y - 126 * k, 87 * k, 82 * k, { n: 68, L: 36, W: 11 });
+        pot(g, x, y, 135 * k, 100 * k);
+      }
+    }), LEFT, 0);
     const [bx, by] = flight(s);
     // the cat sits at the right of centre, facing left (flipped), head up
     const cx = 760, cy = 900, k = 0.72;

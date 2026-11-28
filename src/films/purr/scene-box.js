@@ -5,7 +5,7 @@
 // The box hides his legs; he is still a tripod (see cats.js).
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, soft, grade, setLight, bush, leaf, leafPath, sunPatch, motes, drift, gesture, blink, smooth, span,
   shadeOf, lightOf, INK, rd, mul32,
 } from './kit.js';
@@ -17,14 +17,14 @@ const BX = 520, EDGE = 640, BW = 520, BH = 300; // the box: centre x, front top 
 
 function roomLayer(g, R) {
   setLight(GOLD);
-  g.fillStyle = lgrad(g, 0, 0, SIZE, 0, [[0, shadeOf(WALL, 0.55)], [1, WALL]]);
-  g.fillRect(0, 0, SIZE, FLOOR_Y);
+  g.fillStyle = lgrad(g, LEFT, 0, RIGHT, 0, [[0, shadeOf(WALL, 0.55)], [1, WALL]]);
+  g.fillRect(LEFT, 0, WIDTH, FLOOR_Y);
   // wainscot below a dado rail
-  const dado = rect(0, 470, SIZE, 16);
+  const dado = rect(LEFT, 470, WIDTH, 16);
   cel(g, dado, hex('#d9b68e'), { sd: 4, hd: 3 }); ink(g, dado, 2);
-  g.fillStyle = css(shadeOf(WALL, 0.25)); g.fillRect(0, 486, SIZE, FLOOR_Y - 486);
+  g.fillStyle = css(shadeOf(WALL, 0.25)); g.fillRect(LEFT, 486, WIDTH, FLOOR_Y - 486);
   g.strokeStyle = css(shadeOf(WALL, 0.9), 0.5); g.lineWidth = 2;
-  for (let x = 30; x < SIZE; x += 110) { g.strokeRect(x, 510, 84, FLOOR_Y - 540); }
+  for (let x = LEFT + 30; x < RIGHT; x += 110) { g.strokeRect(x, 510, 84, FLOOR_Y - 540); }
   // a print on the wall: just colour fields, no words
   const fr = rect(110, 120, 190, 250);
   cel(g, fr, hex('#3e3a3a'), { sd: 4, hd: 3 }); ink(g, fr, 2.2);
@@ -33,17 +33,17 @@ function roomLayer(g, R) {
   g.fillStyle = css(hex('#355a6a')); g.fillRect(140, 290, 130, 50);
   // the floor: warm planks, side on
   g.fillStyle = vgrad(g, FLOOR_Y, SIZE, [[0, hex('#9a5f38')], [1, hex('#7d4a2c')]]);
-  g.fillRect(0, FLOOR_Y, SIZE, SIZE - FLOOR_Y);
-  const bb = rect(0, FLOOR_Y - 24, SIZE, 26);
+  g.fillRect(LEFT, FLOOR_Y, WIDTH, SIZE - FLOOR_Y);
+  const bb = rect(LEFT, FLOOR_Y - 24, WIDTH, 26);
   cel(g, bb, hex('#f0dcc0'), { sd: 6, hd: 0 }); ink(g, bb, 2);
   g.strokeStyle = css(hex('#5e351e'), 0.5); g.lineWidth = 2;
   let y = FLOOR_Y + 30, st = 30;
-  while (y < SIZE) { g.beginPath(); g.moveTo(0, y); g.lineTo(SIZE, y); g.stroke(); y += st; st *= 1.18; }
-  for (let i = 0; i < 30; i++) { const yy = FLOOR_Y + rd(R, 10, 390); g.beginPath(); g.moveTo(rd(R, 0, SIZE), yy); g.lineTo(rd(R, 0, SIZE), yy); g.stroke(); }
+  while (y < SIZE) { g.beginPath(); g.moveTo(LEFT, y); g.lineTo(RIGHT, y); g.stroke(); y += st; st *= 1.18; }
+  for (let i = 0; i < 30; i++) { const yy = FLOOR_Y + rd(R, 10, 390); g.beginPath(); g.moveTo(rd(R, LEFT, RIGHT), yy); g.lineTo(rd(R, LEFT, RIGHT), yy); g.stroke(); }
   // the long light across the wall: two window panes, slanted
-  sunPatch(g, R, [[560, 60], [1080, 20], [1080, 600], [640, 640]], { a: 0.85, c: [255, 170, 90], blur: 6, bars: [[[800, 40], [828, 38], [858, 610], [830, 614]], [[560, 330], [1080, 300], [1080, 322], [580, 352]]] });
+  sunPatch(g, R, [[560, 60], [1300, 0], [1360, 580], [640, 640]], { a: 0.85, c: [255, 170, 90], blur: 6, bars: [[[800, 40], [828, 38], [858, 610], [830, 614]], [[560, 330], [1340, 284], [1344, 306], [580, 352]]] });
   // and across the floor
-  sunPatch(g, R, [[600, FLOOR_Y], [1080, FLOOR_Y], [1080, 1080], [400, 1080]], { a: 0.5, c: [255, 170, 90], blur: 10 });
+  sunPatch(g, R, [[600, FLOOR_Y], [1360, FLOOR_Y], [1190, 1080], [400, 1080]], { a: 0.5, c: [255, 170, 90], blur: 10 });
   // a plant in a pot on the floor at the right
   g.fillStyle = css([60, 25, 20], 0.35); g.fill(ellipse(900, 900, 140, 22));
   for (let i = 0; i < 16; i++) {
@@ -120,17 +120,28 @@ export const box = {
   id: 'box',
   draw(ctx, s) {
     setLight(GOLD);
-    ctx.drawImage(held('box:room', roomLayer), 0, 0);
+    ctx.drawImage(held('box:room', roomLayer), LEFT, 0);
+    ctx.drawImage(held('box:cartons', (g) => {
+      for (const [x, y, w, h] of [[-390, 692, 224, 156], [-368, 608, 174, 84]]) {
+        cel(g, rect(x, y, w, h), hex('#b28b61'), { sd: 11, hd: 3 });
+        ink(g, rect(x, y, w, h), 2.2);
+        const side = poly([[x + w, y], [x + w + 56, y - 22], [x + w + 56, y + h - 22], [x + w, y + h]]);
+        cel(g, side, hex('#916c50')); ink(g, side, 2);
+        const lid = poly([[x, y], [x + 56, y - 22], [x + w + 56, y - 22], [x + w, y]]);
+        cel(g, lid, hex('#d2ab78')); ink(g, lid, 2);
+        g.fillStyle = '#d8ba8e'; g.fillRect(x + w * .45, y, 22, 21);
+      }
+    }), LEFT, 0);
     // the shadow sways (a breeze at the window), clipped to the lit wall
     const sh = soft('box:shadow', 5, plantShadow);
     ctx.save();
-    ctx.beginPath(); ctx.rect(0, 0, SIZE, FLOOR_Y - 24); ctx.clip();
+    ctx.beginPath(); ctx.rect(LEFT, 0, WIDTH, FLOOR_Y - 24); ctx.clip();
     ctx.globalCompositeOperation = 'multiply';
     ctx.globalAlpha = 0.22;
     ctx.translate(760, 640);
     ctx.rotate(0.025 * Math.sin(TAU * s / 5) + 0.01 * drift(s, 7));
     ctx.translate(-760, -640);
-    ctx.drawImage(sh, 0, 0);
+    ctx.drawImage(sh, LEFT, 0);
     ctx.restore();
 
     const k = 0.98;
@@ -145,7 +156,7 @@ export const box = {
       look: [-2 + gesture(s, 5.6, 8.2, 0.7) * -5, 1], pupil: 0.8,
       earL: gesture(s, 1.2, 1.8, 0.15) * 0.3, earR: gesture(s, 11.2, 11.9, 0.15) * -0.3,
       pawR: gesture(s, 12.0, 12.6, 0.15), pawL: gesture(s, 12.5, 13.1, 0.15),
-      mid: (c) => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(held('box:front', boxFront), 0, 0); c.restore(); },
+      mid: (c) => { c.save(); c.setTransform(1, 0, 0, 1, -LEFT, 0); c.drawImage(held('box:front', boxFront), LEFT, 0); c.restore(); },
     });
     ctx.restore();
     motes(ctx, 66, 50, [500, 0, 580, 700], s, { a: 0.7, c: [255, 220, 170] });

@@ -4,8 +4,8 @@
 // stirs on the line; dandelion seeds drift across. Bars 21–24.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
-  held, soft, grade, setLight, gesture, smooth, span, drift, blink, clamp, lerp, shadeOf, lightOf, INK, rd, mul32,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  pot, held, soft, grade, setLight, gesture, smooth, span, drift, blink, clamp, lerp, shadeOf, lightOf, INK, rd, mul32,
   shadow, leaf, lavender, motes,
 } from './kit.js';
 import { COATS, sit } from './cats.js';
@@ -16,13 +16,13 @@ const G1 = hex('#7fb04a'), G2 = hex('#5c9440'), G3 = hex('#3f7a3a');
 
 function far(g, R) {
   g.fillStyle = vgrad(g, 0, 600, [[0, hex('#5ea2dc')], [0.7, hex('#b5dbee')], [1, hex('#e6f1e2')]]);
-  g.fillRect(0, 0, SIZE, 620);
+  g.fillRect(LEFT, 0, WIDTH, 620);
   for (const [cx, cy, w] of [[220, 150, 150], [760, 210, 120]]) {
     for (let k = 0; k < 8; k++) { const x = cx + rd(R, -w, w), y = cy + rd(R, -w * 0.22, w * 0.12), r = rd(R, w * 0.25, w * 0.42); g.fillStyle = css([252, 252, 250]); g.fill(ellipse(x, y, r, r * 0.75)); }
   }
   // the trees and hedges beyond the fence
   for (let i = 0; i < 90; i++) {
-    const x = rd(R, -40, 1120), y = rd(R, 300, 600), r = rd(R, 40, 110);
+    const x = rd(R, LEFT - 40, RIGHT + 40), y = rd(R, 300, 600), r = rd(R, 40, 110);
     g.fillStyle = css(mix(hex('#4f8a4a'), hex('#a6cc6a'), R() * (1 - (y - 300) / 400)));
     g.fill(ellipse(x, y, r, r * 0.8));
   }
@@ -65,7 +65,7 @@ function flower(g, R, x, y, k, kind) {
 }
 
 function tufts(g, R, n, y0, y1, o = {}) {
-  const { x0 = 0, x1 = SIZE, h = 44 } = o;
+  const { x0 = LEFT, x1 = RIGHT, h = 44 } = o;
   g.lineCap = 'round';
   for (let i = 0; i < n; i++) {
     const y = y0 + (y1 - y0) * Math.sqrt(R()), x = rd(R, x0, x1), k = 0.5 + ((y - GRASS_Y) / (SIZE - GRASS_Y)) * 1.1;
@@ -81,11 +81,11 @@ function tufts(g, R, n, y0, y1, o = {}) {
 
 function yard(g, R) {
   setLight(NOON);
-  g.drawImage(soft('garden:far', 5, far), 0, 0);
+  g.drawImage(soft('garden:far', 5, far), LEFT, 0);
   // the fence: weathered white pickets with pointed tops
-  const rail = (y) => { const r = rect(0, y, SIZE, 20); cel(g, r, hex('#e3ddd0'), { sd: 5, hd: 0 }); ink(g, r, 2); };
+  const rail = (y) => { const r = rect(LEFT, y, WIDTH, 20); cel(g, r, hex('#e3ddd0'), { sd: 5, hd: 0 }); ink(g, r, 2); };
   rail(410); rail(520);
-  for (let x = -10; x < SIZE; x += 64) {
+  for (let x = LEFT - 10; x < RIGHT; x += 64) {
     const h = rd(R, -6, 6);
     const p = poly([[x, 590], [x, 364 + h], [x + 24, 338 + h], [x + 48, 364 + h], [x + 48, 590]]);
     cel(g, p, mix(hex('#f4efe4'), hex('#d9d2c6'), R() * 0.6), { sd: 7, hd: 0 }); ink(g, p, 2.2);
@@ -94,14 +94,14 @@ function yard(g, R) {
   }
   // the lawn, going darker toward us, and its long grass
   g.fillStyle = vgrad(g, GRASS_Y, SIZE, [[0, hex('#9cc65a')], [0.4, G1], [1, G2]]);
-  g.fillRect(0, GRASS_Y, SIZE, SIZE - GRASS_Y);
-  shadow(g, rect(0, GRASS_Y, SIZE, 26), [90, 130, 110], 0.5, 6);
+  g.fillRect(LEFT, GRASS_Y, WIDTH, SIZE - GRASS_Y);
+  shadow(g, rect(LEFT, GRASS_Y, WIDTH, 26), [90, 130, 110], 0.5, 6);
   tufts(g, R, 420, GRASS_Y + 6, 840);
   // lavender along the fence at the left, a row of flowers through the grass
   for (let i = 0; i < 16; i++) lavender(g, R, rd(R, 20, 250), 640, rd(R, 120, 200), rd(R, -0.35, 0.35));
   const kinds = ['daisy', 'daisy', 'poppy', 'daisy', 'bell'];
   for (let i = 0; i < 34; i++) {
-    const y = rd(R, 640, 800), x = rd(R, 0, SIZE);
+    const y = rd(R, 640, 800), x = rd(R, LEFT, RIGHT);
     if (x > 300 && x < 640 && y > 700) continue; // where the cat sits
     flower(g, R, x, y, 0.55 + (y - 600) / 500, kinds[(R() * kinds.length) | 0]);
   }
@@ -116,7 +116,7 @@ function front(g, R) {
   tufts(g, R, 260, 850, 1060, { h: 56 });
   const kinds = ['daisy', 'poppy', 'daisy', 'bell', 'daisy'];
   for (let i = 0; i < 16; i++) {
-    const x = rd(R, 0, SIZE), y = rd(R, 900, 1060);
+    const x = rd(R, LEFT, RIGHT), y = rd(R, 900, 1060);
     flower(g, R, x, y, 0.95 + (y - 880) / 420, kinds[i % kinds.length]);
   }
 }
@@ -124,7 +124,7 @@ function front(g, R) {
 /** By the lens and out of focus: a poppy and a few blades, bottom left; leaves, top right. */
 function near(g, R) {
   setLight(NOON);
-  for (let i = 0; i < 9; i++) leaf(g, 1110, -20, Math.PI * (0.55 + i * 0.07), rd(R, 240, 360), rd(R, 60, 80), mix(hex('#3f7a3a'), hex('#7fae4a'), R()), { lw: 3 });
+  for (let i = 0; i < 9; i++) leaf(g, RIGHT + 30, -20, Math.PI * (0.55 + i * 0.07), rd(R, 240, 360), rd(R, 60, 80), mix(hex('#3f7a3a'), hex('#7fae4a'), R()), { lw: 3 });
   for (let i = 0; i < 4; i++) {
     g.save(); g.translate(120, 940); g.rotate(i * TAU / 4 + 0.4);
     const p = blob([[0, 0], [70, -64], [140, -34], [146, 36], [70, 64]]);
@@ -194,7 +194,7 @@ export const garden = {
   id: 'garden',
   draw(ctx, s) {
     setLight(NOON);
-    ctx.drawImage(held('garden:yard', yard), 0, 0);
+    ctx.drawImage(held('garden:yard', yard), LEFT, 0);
     washing(ctx, s);
     const [bx, by] = beeAt(s);
     const [bx2] = beeAt(s + 0.1);
@@ -217,11 +217,11 @@ export const garden = {
       earL: 0.2 * gesture(s, 9.6, 10.2, 0.15), earR: -0.18 * gesture(s, 2.0, 2.6, 0.15),
     });
     ctx.restore();
-    ctx.drawImage(held('garden:front', front), 0, 0);
+    ctx.drawImage(held('garden:front', front), LEFT, 0);
     bee(ctx, bx, by, s, bx2 > bx ? 1 : -1);
     // dandelion seeds on the air
-    motes(ctx, 61, 26, [0, 120, 1080, 760], s * 1.6, { c: [255, 255, 250], a: 0.9, r: 2.6 });
-    ctx.drawImage(soft('garden:near', 9, near_), 0, 0);
+    motes(ctx, 61, 26, [LEFT, 120, WIDTH, 760], s * 1.6, { c: [255, 255, 250], a: 0.9, r: 2.6 });
+    ctx.drawImage(soft('garden:near', 9, near_), LEFT, 0);
     glow(ctx, 1000, 0, 700, [255, 250, 210], 0.3);
     grade(ctx, 'garden', { x: 900, y: 80, r: 1150, warm: [255, 238, 170], wa: 0.4, cool: [70, 110, 130], ca: 0.22 });
   },

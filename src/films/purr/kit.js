@@ -9,6 +9,10 @@
 import { mul32, rd, hashStr, fbm } from '../../lib/draw/rng.js';
 
 export const SIZE = 1080;
+// Scene coordinates keep the cats anchored around x=540.
+export const WIDTH = 1920;
+export const LEFT = (SIZE - WIDTH) / 2;
+export const RIGHT = LEFT + WIDTH;
 export const FPS = 24;
 export const TAU = Math.PI * 2;
 
@@ -213,19 +217,30 @@ export function lgrad(ctx, x0, y0, x1, y1, stops) {
 // ---------------------------------------------------------------- held layers
 
 const LAYERS = new Map();
+// Only the current scene and its dissolve partner need full-resolution layers.
+export function keepScenes(ids) {
+  for (const key of LAYERS.keys()) {
+    if (key.startsWith('purr:') || key.startsWith('~')) continue;
+    const scene = key.replace(/^grade:/, '').split(':')[0];
+    if (!ids.includes(scene)) LAYERS.delete(key);
+  }
+}
+
 /**
  * A canvas drawn once and kept: the held art of a scene. The builder must be
  * a pure function of the key, so the first frame and every later one agree.
  * It runs with the light as the scene set it, and leaves the light alone.
  */
-export function held(key, build, w = SIZE, h = SIZE) {
+export function held(key, build) {
   let c = LAYERS.get(key);
   if (!c) {
     c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
+    c.width = WIDTH;
+    c.height = SIZE;
     const saved = { ...LIGHT };
-    build(c.getContext('2d'), mul32(hashStr(key)));
+    const ctx = c.getContext('2d');
+    ctx.translate(-LEFT, 0);
+    build(ctx, mul32(hashStr(key)));
     Object.assign(LIGHT, saved);
     LAYERS.set(key, c);
   }
@@ -236,7 +251,8 @@ export function scratch(key) {
   let c = LAYERS.get(`~${key}`);
   if (!c) {
     c = document.createElement('canvas');
-    c.width = c.height = SIZE;
+    c.width = WIDTH;
+    c.height = SIZE;
     LAYERS.set(`~${key}`, c);
   }
   const g = c.getContext('2d');
@@ -244,7 +260,7 @@ export function scratch(key) {
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   g.filter = 'none';
-  g.clearRect(0, 0, SIZE, SIZE);
+  g.clearRect(0, 0, WIDTH, SIZE);
   return c;
 }
 
@@ -252,45 +268,36 @@ export function scratch(key) {
 export function soft(key, px, build) {
   return held(key, (g, R) => {
     const tmp = document.createElement('canvas');
-    tmp.width = tmp.height = SIZE;
-    build(tmp.getContext('2d'), R);
+    tmp.width = WIDTH; tmp.height = SIZE;
+    const layer = tmp.getContext('2d');
+    layer.translate(-LEFT, 0);
+    build(layer, R);
     // The sharp copy goes under the blurred one: a blur fades to nothing at
     // the canvas edge, which would leave a pale fringe round the frame.
-    g.drawImage(tmp, 0, 0);
+    g.drawImage(tmp, LEFT, 0);
     g.filter = `blur(${px}px)`;
-    g.drawImage(tmp, 0, 0);
+    g.drawImage(tmp, LEFT, 0);
     g.filter = 'none';
   });
 }
 
-/** The paper grain laid over every frame, held. */
-export function grain() {
-  return held('purr:grain', (g) => {
-    const img = g.createImageData(SIZE, SIZE);
-    const R = mul32(77);
-    for (let i = 0; i < SIZE * SIZE; i++) {
-      const x = i % SIZE, y = (i / SIZE) | 0;
-      const v = 128 + (R() - 0.5) * 46 + (fbm(x / 90, y / 90, 3, 3) - 0.5) * 40;
-      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v;
-      img.data[i * 4 + 3] = 255;
+/** Fixed directional pastel strokes, shared across the cut and its dissolves. */
+export function finish(ctx) {
+  const pastel = held('purr:pastel', (g, R) => {
+    for (let band = 0; band < 12; band++) {
+      g.beginPath();
+      for (let i = 0; i < 3500; i++) {
+        const x = rd(R, LEFT, RIGHT), y = rd(R, 0, SIZE);
+        const length = rd(R, 2, y < 545 ? 19 : 10);
+        g.moveTo(x, y);
+        g.lineTo(x + length, y - length * 0.2);
+      }
+      g.strokeStyle = css(band % 2 ? [72, 76, 132] : [255, 217, 155], 0.05 + 0.02 * (band % 6));
+      g.lineWidth = 0.8 + 0.2 * (band % 5);
+      g.stroke();
     }
-    g.putImageData(img, 0, 0);
   });
-}
-export function finish(ctx, o = {}) {
-  ctx.save();
-  ctx.globalCompositeOperation = 'overlay';
-  ctx.globalAlpha = o.grain ?? 0.1;
-  ctx.drawImage(grain(), 0, 0);
-  ctx.restore();
-  // A faint vignette that holds the eye in the frame.
-  ctx.save();
-  const g = ctx.createRadialGradient(SIZE / 2, SIZE / 2, SIZE * 0.42, SIZE / 2, SIZE / 2, SIZE * 0.78);
-  g.addColorStop(0, 'rgba(30,20,30,0)');
-  g.addColorStop(1, css(o.vig ?? [40, 24, 34], o.va ?? 0.28));
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, SIZE, SIZE);
-  ctx.restore();
+  ctx.drawImage(pastel, 0, 0);
 }
 
 // ---------------------------------------------------------------- foliage
@@ -426,8 +433,9 @@ export function lavender(ctx, R, x, y, h, a, o = {}) {
 export function sunPatch(ctx, R, pts, o = {}) {
   const { c = [255, 214, 140], a = 0.55, leaves = 0, blur = 2.5, bars = [] } = o;
   const tmp = document.createElement('canvas');
-  tmp.width = tmp.height = SIZE;
+  tmp.width = WIDTH; tmp.height = SIZE;
   const g = tmp.getContext('2d');
+  g.translate(-LEFT, 0);
   g.fillStyle = css(c);
   g.fill(poly(pts));
   g.globalCompositeOperation = 'destination-out';
@@ -446,10 +454,10 @@ export function sunPatch(ctx, R, pts, o = {}) {
   ctx.filter = `blur(${blur}px)`;
   ctx.globalCompositeOperation = 'soft-light';
   ctx.globalAlpha = a;
-  ctx.drawImage(tmp, 0, 0);
+  ctx.drawImage(tmp, LEFT, 0);
   ctx.globalCompositeOperation = 'screen';
   ctx.globalAlpha = a * 0.6;
-  ctx.drawImage(tmp, 0, 0);
+  ctx.drawImage(tmp, LEFT, 0);
   ctx.restore();
 }
 
@@ -533,17 +541,17 @@ export function grade(ctx, key, o) {
     w.addColorStop(0, css(warm, wa));
     w.addColorStop(1, css(warm, 0));
     g.fillStyle = w;
-    g.fillRect(0, 0, SIZE, SIZE);
+    g.fillRect(LEFT, 0, WIDTH, SIZE);
   });
   const al = o.alpha ?? 1; // a grade can be faded (a lamp going out)
   if (al <= 0) return;
   ctx.save();
   ctx.globalCompositeOperation = 'soft-light';
   ctx.globalAlpha = al;
-  ctx.drawImage(wash, 0, 0);
+  ctx.drawImage(wash, LEFT, 0);
   ctx.globalCompositeOperation = 'screen';
   ctx.globalAlpha = (o.screen ?? 0.12) * al;
-  ctx.drawImage(wash, 0, 0);
+  ctx.drawImage(wash, LEFT, 0);
   ctx.restore();
   ctx.save();
   ctx.globalAlpha = al;
@@ -553,8 +561,8 @@ export function grade(ctx, key, o) {
     c.addColorStop(0, css([255, 255, 255], 0));
     c.addColorStop(1, css(cool, ca));
     g.fillStyle = c;
-    g.fillRect(0, 0, SIZE, SIZE);
-  }), 0, 0);
+    g.fillRect(LEFT, 0, WIDTH, SIZE);
+  }), LEFT, 0);
   ctx.restore();
 }
 
@@ -612,12 +620,12 @@ export function woodGrain(g, R, path, x, y, w, h, o = {}) {
  * point (vx, vy) above the floor's far edge at y0; the near edge is y1.
  */
 export function planks(g, R, y0, y1, o = {}) {
-  const { vx = SIZE / 2, vy = y0 - 500, n = 12, base = [176, 118, 70], x0 = 0, x1 = SIZE, joints = 0.5, la = 0.4 } = o;
+  const { vx = SIZE / 2, vy = y0 - 500, n = 12, base = [176, 118, 70], x0 = LEFT, x1 = RIGHT, joints = 0.5, la = 0.4 } = o;
   g.save();
   g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
   const at = (u, y) => vx + ((x0 + u * (x1 - x0) - vx) * (y - vy)) / (y1 - vy);
-  for (let i = -n; i < n * 2; i++) {
-    const u0 = i / n, u1 = (i + 1) / n;
+  for (let i = -n; i < n * 4; i++) {
+    const u0 = i * SIZE / WIDTH / n, u1 = (i + 1) * SIZE / WIDTH / n;
     const c = mix(base, R() < 0.5 ? [255, 226, 180] : [90, 50, 40], R() * 0.12);
     g.fillStyle = css(c);
     g.fill(poly([[at(u0, y0), y0], [at(u1, y0), y0], [at(u1, y1), y1], [at(u0, y1), y1]]));

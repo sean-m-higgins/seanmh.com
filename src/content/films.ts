@@ -13,6 +13,7 @@ export interface Film {
   duration: number;
   /** Has a soundtrack: the player is not muted. The rest of the series is silent. */
   sound?: boolean;
+  width?: number;
   sentence: string;
   room?: "woodshop" | "art" | "eagle";
   notes?: { kicker: string; heading: string };
@@ -124,6 +125,7 @@ export const films: Film[] = [
   },
   {
     slug: "purr",
+    width: 1920,
     title: "purr",
     subject: "four cats through one day, on a loop",
     kind: "loop",

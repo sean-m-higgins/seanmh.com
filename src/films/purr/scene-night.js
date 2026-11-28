@@ -5,7 +5,7 @@
 // and goes with the dissolve into morning. Bars 29–32.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, soft, grade, setLight, bush, leaf, sunPatch, motes, drift, gesture, smooth, span,
   shadeOf, lightOf, INK, rd, mul32, twinkle,
 } from './kit.js';
@@ -31,10 +31,10 @@ function nightSky(g, R) {
 function roomLayer(g, R) {
   setLight(LAMP);
   // a dim wall, warm by the lamp, blue toward the window
-  g.fillStyle = lgrad(g, 0, 0, SIZE, 0, [[0, hex('#6a4c44')], [0.45, hex('#3e3444')], [1, hex('#262a44')]]);
-  g.fillRect(0, 0, SIZE, SIZE);
+  g.fillStyle = lgrad(g, LEFT, 0, RIGHT, 0, [[0, hex('#6a4c44')], [0.45, hex('#3e3444')], [1, hex('#262a44')]]);
+  g.fillRect(LEFT, 0, WIDTH, SIZE);
   // the window, with its moon
-  g.drawImage(soft('night:sky', 2, nightSky), 0, 0);
+  g.drawImage(soft('night:sky', 2, nightSky), LEFT, 0);
   for (const r of [rect(546, 26, 488, 18), rect(546, 452, 488, 22), rect(546, 26, 18, 446), rect(1016, 26, 18, 446), rect(782, 40, 12, 420)]) { cel(g, r, hex('#4a4250'), { sd: 3, hd: 2 }); ink(g, r, 2, [16, 12, 20]); }
   // curtains, drawn to either side
   for (const [x0, x1] of [[500, 600], [990, 1080]]) {
@@ -88,13 +88,24 @@ function roomLayer(g, R) {
   }
   // legs and the floor with a rug
   g.fillStyle = vgrad(g, 900, SIZE, [[0, hex('#3a2a2c')], [1, hex('#2a1e22')]]);
-  g.fillRect(0, 900, SIZE, 200);
+  g.fillRect(LEFT, 900, WIDTH, 200);
   const rug = P('M-20 960 L1100 960 L1100 1100 L-20 1100 Z');
   g.fillStyle = css(hex('#8a5a4a')); g.fill(rug);
   g.strokeStyle = css(hex('#c99a6a'), 0.6); g.lineWidth = 6; g.beginPath(); g.moveTo(-20, 990); g.lineTo(1100, 990); g.stroke();
   // the rug's border: a row of small diamonds
-  for (let x = 10; x < SIZE; x += 64) { g.fillStyle = css(hex('#d9b07a'), 0.55); g.fill(poly([[x, 1034], [x + 18, 1016], [x + 36, 1034], [x + 18, 1052]])); }
+  for (let x = 10; x < 1080; x += 64) { g.fillStyle = css(hex('#d9b07a'), 0.55); g.fill(poly([[x, 1034], [x + 18, 1016], [x + 36, 1034], [x + 18, 1052]])); }
   for (const x of [150, 980]) { const l = rect(x, 900, 22, 50); cel(g, l, hex('#4a3020'), { sd: 4, hd: 3 }); ink(g, l, 2); }
+  // The tea table beside the sofa, seen in the same lamplight as the throw.
+  for (const x of [-284, -88]) {
+    const leg = rect(x, 701, 15, 226);
+    cel(g, leg, hex('#765341'), { sd: 4, hd: 2 }); ink(g, leg, 2);
+  }
+  const top = rrect(-308, 679, 253, 30, 7);
+  cel(g, top, hex('#966e50'), { sd: 6, hd: 3 }); ink(g, top, 2);
+  for (const [x, y, w, color] of [[-266, 661, 142, '#79515a'], [-254, 642, 136, '#69837e']]) {
+    g.fillStyle = color; g.fillRect(x, y, w, 17);
+    g.fillStyle = '#c1ab8a'; g.fillRect(x + 6, y + 4, w - 8, 8);
+  }
   // a knitted throw over the left arm
   const throwP = P('M20 520 C80 500 160 510 190 540 L200 760 C150 780 70 770 30 760 Z');
   cel(g, throwP, hex('#d9c3a0'), { sd: 24, hd: 10 });
@@ -109,7 +120,7 @@ export const night = {
   id: 'night',
   draw(ctx, s) {
     setLight(LAMP);
-    ctx.drawImage(held('night:room', roomLayer), 0, 0);
+    ctx.drawImage(held('night:room', roomLayer), LEFT, 0);
     // the lamp is on for the first half of the scene, then it clicks off
     const lamp = 1 - smooth(span(s, 14.86, 15.14)); // on the downbeat of the last phrase
     const br = (p, ph = 0) => 0.5 + 0.5 * Math.sin(TAU * (s / p + ph));
@@ -163,7 +174,7 @@ export const night = {
       ctx.globalAlpha = 1 - lamp;
       ctx.globalCompositeOperation = 'multiply';
       ctx.fillStyle = 'rgb(118,126,190)';
-      ctx.fillRect(0, 0, SIZE, SIZE);
+      ctx.fillRect(LEFT, 0, WIDTH, SIZE);
       ctx.fillStyle = 'rgba(40,30,40,0.8)';
       ctx.fill(P('M70 260 L230 260 L200 120 L100 120 Z'));
       ctx.restore();

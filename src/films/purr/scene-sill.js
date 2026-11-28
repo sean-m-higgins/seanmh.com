@@ -3,8 +3,8 @@
 // the cat's head follows it; a slow blink; the tea steams. Bars 1–4.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, shape, tube, glow, vgrad, lgrad,
-  held, soft, grade, setLight, bush, vine, lavender, leaf, sunPatch, steam, motes, drift, gesture, blink, span, smooth,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, shape, tube, glow, vgrad, lgrad,
+  pot, held, soft, grade, setLight, bush, vine, lavender, leaf, sunPatch, steam, motes, drift, gesture, blink, span, smooth,
   shadeOf, lightOf, INK, rd, mul32, shadow, lit,
 } from './kit.js';
 import { COATS, sit } from './cats.js';
@@ -17,7 +17,7 @@ const SILL_Y = 742, SILL_F = 846; // the back and the front edge of the sill top
 
 function outside(g, R) {
   g.fillStyle = vgrad(g, 40, 700, [[0, hex('#9fc0d8')], [0.55, hex('#d9e2d6')], [1, hex('#f6dcaa')]]);
-  g.fillRect(0, 0, SIZE, SIZE);
+  g.fillRect(LEFT, 0, WIDTH, SIZE);
   // a few morning clouds
   for (let i = 0; i < 7; i++) {
     const x = rd(R, 120, 1000), y = rd(R, 90, 300), w = rd(R, 90, 200);
@@ -26,7 +26,7 @@ function outside(g, R) {
   }
   // far rooftops, cool and pale
   const far = [];
-  let x = 100;
+  let x = LEFT;
   while (x < 1020) { const w = rd(R, 60, 130), h = rd(R, 120, 260); far.push([x, w, h]); x += w + rd(R, -10, 6); }
   for (const [bx, w, h] of far) {
     const top = 700 - h;
@@ -41,7 +41,7 @@ function outside(g, R) {
     }
   }
   // nearer roofs, warmer, lit from the left
-  let nx = 80;
+  let nx = LEFT;
   while (nx < 1040) {
     const w = rd(R, 150, 240), h = rd(R, 60, 120), top = 700 - h;
     g.fillStyle = css(hex('#b07a5e'));
@@ -59,18 +59,18 @@ function outside(g, R) {
   }
   // morning haze
   g.fillStyle = vgrad(g, 300, 700, [[0, [255, 236, 200], 0], [1, [255, 232, 190], 0.45]]);
-  g.fillRect(0, 300, SIZE, 400);
+  g.fillRect(LEFT, 300, WIDTH, 400);
 }
 
 // ------------------------------------------------------------ the room (held)
 
 function room(g, R) {
   setLight(MORNING);
-  g.drawImage(soft('sill:outside', 3, outside), 0, 0);
+  g.drawImage(soft('sill:outside', 3, outside), LEFT, 0);
   // the wall around the window
   const wallP = new Path2D();
-  wallP.rect(0, 0, SIZE, SIZE);
-  wallP.rect(150, 70, 820, 680);
+  wallP.rect(LEFT, 0, WIDTH, SIZE);
+  wallP.rect(-310, 70, 1280, 680);
   g.fillStyle = vgrad(g, 0, SIZE, [[0, WALL], [1, shadeOf(WALL, 0.3)]]);
   g.fill(wallP, 'evenodd');
   // the window reveal: the depth of the wall, lit on the right, shaded on top
@@ -97,11 +97,12 @@ function room(g, R) {
     }
     g.restore();
   };
-  frame(150, 70, 820, 30);
+  frame(-310, 70, 1280, 30);
+  frame(-310, 70, 30, 680);
   frame(150, 70, 30, 680);
   frame(940, 70, 30, 680);
   frame(546, 70, 28, 680);
-  frame(150, 330, 820, 24);
+  frame(-310, 330, 1280, 24);
   // glass: a faint reflection band across each pane
   g.save();
   g.globalCompositeOperation = 'screen';
@@ -112,8 +113,9 @@ function room(g, R) {
     g.restore();
   }
   g.restore();
+
   // the sill: a deep plank, its top in perspective, its front edge in shade
-  const top = poly([[100, SILL_Y], [1000, SILL_Y], [1080, SILL_F], [0, SILL_F]]);
+  const top = poly([[LEFT, SILL_Y], [RIGHT, SILL_Y], [RIGHT, SILL_F], [LEFT, SILL_F]]);
   g.fillStyle = lgrad(g, 0, SILL_Y, 0, SILL_F, [[0, mix(WOOD, [255, 236, 200], 0.35)], [1, mix(WOOD, [255, 220, 170], 0.15)]]);
   g.fill(top);
   g.save(); g.clip(top);
@@ -121,7 +123,7 @@ function room(g, R) {
   for (let k = 0; k < 18; k++) {
     const yy = SILL_Y + 4 + k * 5.5;
     g.beginPath(); g.moveTo(0, yy);
-    for (let xx = 0; xx <= SIZE; xx += 60) g.lineTo(xx, yy + Math.sin(xx * 0.01 + k) * 1.6 + rd(R, -0.6, 0.6));
+    for (let xx = LEFT; xx <= RIGHT; xx += 60) g.lineTo(xx, yy + Math.sin(xx * 0.01 + k) * 1.6 + rd(R, -0.6, 0.6));
     g.stroke();
   }
   // a knot
@@ -129,18 +131,18 @@ function room(g, R) {
   for (let r = 4; r < 22; r += 5) { g.beginPath(); g.ellipse(250, 800, r * 2.2, r * 0.6, 0, 0, TAU); g.stroke(); }
   g.restore();
   ink(g, top, 2.4);
-  const front = poly([[0, SILL_F], [SIZE, SILL_F], [SIZE, SILL_F + 44], [0, SILL_F + 44]]);
+  const front = poly([[LEFT, SILL_F], [RIGHT, SILL_F], [RIGHT, SILL_F + 44], [LEFT, SILL_F + 44]]);
   g.fillStyle = css(mix(WOOD, WOOD_D, 0.3));
   g.fill(front);
   g.fillStyle = css(WOOD_D, 0.5);
-  g.fillRect(0, SILL_F + 40, SIZE, 5);
+  g.fillRect(LEFT, SILL_F + 40, WIDTH, 5);
   ink(g, front, 2.4);
   // under the sill: the wall in the sill's shadow, then a little lighter
   g.fillStyle = vgrad(g, SILL_F + 45, SIZE, [[0, shadeOf(WALL, 0.75)], [0.35, mix(shadeOf(WALL, 0.3), [240, 190, 140], 0.2)], [1, shadeOf(WALL, 0.25)]]);
-  g.fillRect(0, SILL_F + 45, SIZE, SIZE);
+  g.fillRect(LEFT, SILL_F + 45, WIDTH, SIZE);
   // wainscot boards below
   g.strokeStyle = css(shadeOf(WALL, 1.1), 0.5); g.lineWidth = 2;
-  for (let x = 40; x < SIZE; x += 96) { g.beginPath(); g.moveTo(x, SILL_F + 60); g.lineTo(x, SIZE); g.stroke(); }
+  for (let x = LEFT + 40; x < RIGHT; x += 96) { g.beginPath(); g.moveTo(x, SILL_F + 60); g.lineTo(x, SIZE); g.stroke(); }
 
   // the sun on the sill, cut by the window's frame
   sunPatch(g, R, [[190, SILL_Y], [700, SILL_Y], [640, SILL_F], [40, SILL_F]], { a: 0.55, blur: 3, bars: [[[520, SILL_Y], [560, SILL_Y], [500, SILL_F], [455, SILL_F]]], leaves: 10 });
@@ -232,12 +234,22 @@ export const sill = {
   id: 'sill',
   draw(ctx, s) {
     setLight(MORNING);
-    ctx.drawImage(held('sill:room', room), 0, 0);
+    ctx.drawImage(held('sill:room', room), LEFT, 0);
 
-    // a bird crosses the sky, right to left, from 2.5 s to 6.5 s
+    // The thyme on the outer sill stirs against the curtain.
+    ctx.save();
+    ctx.translate(1240, 777);
+    ctx.rotate(0.012 * drift(s, 5));
+    ctx.drawImage(held('sill:thyme', (g, R) => {
+      bush(g, R, 0, 160, 91, 75, { n: 76, L: 32, W: 9 });
+    }), LEFT, -220);
+    ctx.restore();
+    pot(ctx, 1240, 829, 116, 80, [138, 115, 91]);
+
+    // A bird crosses the three bays from right to left.
     const bt = span(s, 2.4, 6.8);
     if (bt > 0 && bt < 1) {
-      const bx = 900 - bt * 760, by = 210 - Math.sin(bt * Math.PI) * 70 + Math.sin(s * 9) * 4;
+      const bx = 940 - bt * 1220, by = 210 - Math.sin(bt * Math.PI) * 70 + Math.sin(s * 9) * 4;
       const flap = Math.sin(s * 20);
       ctx.save();
       ctx.translate(bx, by);
@@ -274,7 +286,7 @@ export const sill = {
     // steam off the tea
     steam(ctx, 650, 694, s, { h: 150, w: 16, a: 0.55 });
 
-    ctx.drawImage(held('sill:near', near), 0, 0);
+    ctx.drawImage(held('sill:near', near), LEFT, 0);
 
     // a trailing vine at the top left, swaying a little
     vine(ctx, mul32(12), [[-20, -10], [60, 60], [100, 150], [110, 240], [96, 330], [70, 400]], { s, sway: 0.07, every: 30, L: 40, W: 17 });

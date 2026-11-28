@@ -28,8 +28,8 @@ const description = "From life: five short films made entirely in code from Sean
         {films.map((film, i) => (
           <li>
             <a class="collection-film" href={filmPath(film.slug)}>
-              <div class="collection-image">
-                <img src={`/films/${film.slug}-poster.webp`} alt={`A still from ${film.title}`} width="1080" height="1080" />
+              <div class="collection-image" style={film.width && `aspect-ratio: ${film.width}/1080`}>
+                <img src={`/films/${film.slug}-poster.webp`} alt={`A still from ${film.title}`} width={film.width ?? 1080} height="1080" />
                 <span class="collection-play" aria-hidden="true">↗</span>
               </div>
               <div class="collection-film-meta"><span>0{i + 1} / {film.kind === "story" ? "A story" : film.kind === "portrait" ? "A portrait" : film.kind === "loop" ? "A loop" : "The making"}</span><span>{formatDuration(film.duration)}</span></div>

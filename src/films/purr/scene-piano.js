@@ -4,7 +4,7 @@
 // through the blinds lies in bars across the wall. Bars 29–32.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, grade, setLight, gesture, smooth, span, drift, shadeOf, lightOf, INK, rd, mul32,
   shadow, lit, motes, planks, woodGrain, books, leaf,
 } from './kit.js';
@@ -18,9 +18,9 @@ const X0 = 150, X1 = 930;
 function room(g, R) {
   setLight(AFT);
   g.fillStyle = vgrad(g, 0, FLOOR_Y, [[0, shadeOf(WALL, 0.25)], [1, WALL]]);
-  g.fillRect(0, 0, SIZE, FLOOR_Y);
+  g.fillRect(LEFT, 0, WIDTH, FLOOR_Y);
   // a picture rail and a wainscot line
-  g.fillStyle = css(shadeOf(WALL, 0.5), 0.8); g.fillRect(0, 96, SIZE, 6);
+  g.fillStyle = css(shadeOf(WALL, 0.5), 0.8); g.fillRect(LEFT, 96, WIDTH, 6);
   // framed things on the wall: a pressed leaf, and a small round mirror
   const fr = rect(196, 150, 150, 180);
   cel(g, fr, hex('#5a4038'), { sd: 5, hd: 4 }); ink(g, fr, 2.2);
@@ -33,7 +33,7 @@ function room(g, R) {
 
   // the floor
   planks(g, R, FLOOR_Y, SIZE, { vy: 300, n: 10, base: [150, 100, 70] });
-  const bb = rect(0, FLOOR_Y - 30, SIZE, 32);
+  const bb = rect(LEFT, FLOOR_Y - 30, WIDTH, 32);
   cel(g, bb, hex('#f3e9dc'), { sd: 6, hd: 0 }); ink(g, bb, 2.2);
 
   // --- the piano
@@ -117,10 +117,21 @@ function room(g, R) {
   cel(g, seat, hex('#8f4a44'), { sd: 12, hd: 6 }); ink(g, seat, 2.6);
   for (const x of [830, 895, 960]) { g.fillStyle = css(hex('#6a302e')); g.fill(ellipse(x, 972, 4, 4)); }
 
+  // A pressed fern in a cream mount on the wall beside the instrument.
+  const frame = rect(-298, 205, 207, 283);
+  cel(g, frame, hex('#685248'), { sd: 5, hd: 4 }); ink(g, frame, 2);
+  g.fillStyle = '#e4d4b6'; g.fillRect(-283, 220, 177, 253);
+  ink(g, P('M-228 440 Q-205 352 -158 254'), 2.5, hex('#717756'));
+  for (let j = 0; j < 11; j++) {
+    const x = -225 + j * 6, y = 429 - j * 15;
+    const length = 10 + 30 * Math.sin(Math.PI * j / 12);
+    leaf(g, x, y, -2.5, length, 5, hex('#788162'), { line: false });
+    leaf(g, x, y, -0.64, length, 5, hex('#8a9170'), { line: false });
+  }
   // sun through the blinds: warm bars across the wall and the piano, slanting down to the left
   for (let i = 0; i < 9; i++) {
     const y = 40 + i * 62;
-    lit(g, poly([[1080, y], [1080, y + 34], [-40, y + 34 + 330], [-40, y + 330]]), [255, 214, 150], 0.5, 3);
+    lit(g, poly([[RIGHT, y - 124], [RIGHT, y - 90], [LEFT, y + 477], [LEFT, y + 443]]), [255, 214, 150], 0.5, 3);
   }
 }
 
@@ -151,7 +162,7 @@ export const piano = {
   id: 'piano',
   draw(ctx, s) {
     setLight(AFT);
-    ctx.drawImage(held('piano:room', room), 0, 0);
+    ctx.drawImage(held('piano:room', room), LEFT, 0);
     metronome(ctx, 392, s);
     // the cat: a loaf on the lid, fast asleep, the tail hanging down the front
     const beat = s * (64 / 60);
@@ -169,7 +180,7 @@ export const piano = {
       earL: gesture(s, 4.0, 4.5, 0.12) * -0.3, earR: gesture(s, 11.6, 12.1, 0.12) * 0.3,
     });
     ctx.restore();
-    motes(ctx, 29, 60, [0, 40, 1080, 860], s, { a: 0.75 });
+    motes(ctx, 29, 60, [LEFT, 40, WIDTH, 860], s, { a: 0.75 });
     glow(ctx, 1080, 160, 760, [255, 226, 170], 0.26);
     grade(ctx, 'piano', { x: 980, y: 200, r: 1100, warm: [255, 206, 140], wa: 0.45, cool: [100, 80, 130], ca: 0.28 });
   },

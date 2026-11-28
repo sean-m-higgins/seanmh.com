@@ -4,23 +4,23 @@
 // turns. Bars 17–20.
 
 import {
-  SIZE, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
+  SIZE, WIDTH, LEFT, RIGHT, TAU, hex, css, mix, P, poly, rect, rrect, ellipse, blob, cel, ink, glow, vgrad, lgrad,
   held, soft, grade, setLight, bush, vine, leaf, drift, gesture, smooth, span, clamp,
   shadeOf, lightOf, INK, rd, mul32, steam, tube,
 } from './kit.js';
 import { COATS, back } from './cats.js';
 
 const RAINY = { x: 0.1, y: -1, warm: [214, 226, 240], cool: [50, 52, 80], k: 1 };
-const WIN = [110, 60, 970, 640]; // x0, y0, x1, y1 of the glass
+const WIN = [LEFT + 90, 60, RIGHT - 90, 640]; // x0, y0, x1, y1 of the glass
 const SEAT_Y = 700;
 
 function street(g, R) {
   // a wet street in grey-blue, warm lights blooming
   g.fillStyle = vgrad(g, 0, 700, [[0, hex('#6f7f96')], [0.6, hex('#8d97a6')], [1, hex('#59606f')]]);
-  g.fillRect(0, 0, SIZE, 720);
+  g.fillRect(LEFT, 0, WIDTH, 720);
   // buildings across the street
-  let x = 60;
-  while (x < 1020) {
+  let x = LEFT + 20;
+  while (x < RIGHT) {
     const w = rd(R, 120, 220), h = rd(R, 300, 520);
     g.fillStyle = css(mix(hex('#4f5a6c'), hex('#6c6a78'), R()));
     g.fillRect(x, 560 - h, w, h + 160);
@@ -35,7 +35,7 @@ function street(g, R) {
   g.fillStyle = css(hex('#a65a4a')); g.fill(poly([[260, 490], [560, 490], [540, 520], [280, 520]]));
   // the wet road with reflections
   g.fillStyle = vgrad(g, 580, 720, [[0, hex('#3e4656')], [1, hex('#2d3240')]]);
-  g.fillRect(0, 580, SIZE, 140);
+  g.fillRect(LEFT, 580, WIDTH, 140);
   for (let i = 0; i < 10; i++) { g.fillStyle = css(hex('#ffcf8a'), 0.35); g.fillRect(rd(R, 200, 600), 590 + i * 12, rd(R, 30, 120), 4); }
   // street lamps
   for (const lx of [180, 760]) {
@@ -92,38 +92,38 @@ function droplets(g, R) {
 
 function roomLayer(g, R) {
   setLight(RAINY);
-  g.drawImage(soft('rain:street', 7, street), 0, 0);
+  g.drawImage(soft('rain:street', 7, street), LEFT, 0);
   // the glass carries a cool sheen
   g.fillStyle = css([150, 170, 200], 0.18);
   g.fillRect(WIN[0], WIN[1], WIN[2] - WIN[0], WIN[3] - WIN[1]);
   droplets(g, R);
   // the room around the window: a dim, warm wall
   const wall = new Path2D();
-  wall.rect(0, 0, SIZE, SIZE);
+  wall.rect(LEFT, 0, WIDTH, SIZE);
   wall.rect(WIN[0] - 10, WIN[1] - 10, WIN[2] - WIN[0] + 20, SEAT_Y - WIN[1] + 10);
-  g.fillStyle = lgrad(g, 0, 0, SIZE, 0, [[0, hex('#7a6158')], [0.5, hex('#5b4b4e')], [1, hex('#463c46')]]);
+  g.fillStyle = lgrad(g, LEFT, 0, RIGHT, 0, [[0, hex('#7a6158')], [0.5, hex('#5b4b4e')], [1, hex('#463c46')]]);
   g.fill(wall, 'evenodd');
   // the frame and mullions
   const wood = hex('#5a3d2e');
-  for (const r of [rect(WIN[0] - 24, WIN[1] - 24, WIN[2] - WIN[0] + 48, 26), rect(WIN[0] - 24, WIN[1] - 24, 26, SEAT_Y - WIN[1] + 24), rect(WIN[2] - 2, WIN[1] - 24, 26, SEAT_Y - WIN[1] + 24), rect(530, WIN[1], 20, WIN[3] - WIN[1] + 10), rect(WIN[0], 330, WIN[2] - WIN[0], 16)]) {
+  for (const r of [rect(WIN[0] - 24, WIN[1] - 24, WIN[2] - WIN[0] + 48, 26), rect(WIN[0] - 24, WIN[1] - 24, 26, SEAT_Y - WIN[1] + 24), rect(WIN[2] - 2, WIN[1] - 24, 26, SEAT_Y - WIN[1] + 24), rect(-32, WIN[1], 20, WIN[3] - WIN[1] + 10), rect(1092, WIN[1], 20, WIN[3] - WIN[1] + 10), rect(530, WIN[1], 20, WIN[3] - WIN[1] + 10), rect(WIN[0], 330, WIN[2] - WIN[0], 16)]) {
     cel(g, r, wood, { sd: 5, hd: 4, hi: hex('#8a6a5a') }); ink(g, r, 2.2, [24, 16, 18]);
   }
   // the inner sill and the window seat cushion
   const sill = rect(WIN[0] - 24, WIN[3], WIN[2] - WIN[0] + 48, SEAT_Y - WIN[3]);
   cel(g, sill, hex('#6d4c3a'), { sd: 6, hd: 0 }); ink(g, sill, 2.2, [24, 16, 18]);
-  const cushion = rrect(40, SEAT_Y - 10, 1000, 120, 26);
+  const cushion = rrect(LEFT + 30, SEAT_Y - 10, WIDTH - 60, 120, 26);
   cel(g, cushion, hex('#8a6f88'), { sd: 34, hd: 14, hi: hex('#b49ab0') });
   g.save(); g.clip(cushion);
   g.strokeStyle = css(hex('#6f566e'), 0.6); g.lineWidth = 2; g.setLineDash([7, 7]);
-  g.strokeRect(58, SEAT_Y + 6, 964, 88);
+  g.strokeRect(LEFT + 48, SEAT_Y + 6, WIDTH - 96, 88);
   g.setLineDash([]);
   for (const bx of [300, 540, 780]) { g.fillStyle = css(hex('#5f4a60')); g.fill(ellipse(bx, SEAT_Y + 50, 6, 5)); }
   g.restore();
   ink(g, cushion, 2.4, [30, 20, 24]);
   // the seat's front and the room floor
   g.fillStyle = vgrad(g, SEAT_Y + 110, SIZE, [[0, hex('#3e3038')], [1, hex('#2c2228')]]);
-  g.fillRect(0, SEAT_Y + 110, SIZE, SIZE);
-  for (let x = 60; x < SIZE; x += 120) { g.strokeStyle = 'rgba(20,12,16,0.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, SEAT_Y + 120); g.lineTo(x, SIZE); g.stroke(); }
+  g.fillRect(LEFT, SEAT_Y + 110, WIDTH, SIZE);
+  for (let x = LEFT + 60; x < RIGHT; x += 120) { g.strokeStyle = 'rgba(20,12,16,0.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, SEAT_Y + 120); g.lineTo(x, SIZE); g.stroke(); }
   // a small plant and a stack of books on the seat at the left
   for (const [y, w, c] of [[SEAT_Y + 8, 130, '#6a7f9a'], [SEAT_Y - 18, 120, '#b0745a'], [SEAT_Y - 40, 110, '#d8c49a']]) {
     const b = rect(80, y - 4, w, 24); cel(g, b, hex(c), { sd: 6, hd: 4 }); ink(g, b, 1.8, [30, 20, 24]);
@@ -199,7 +199,7 @@ export const rain = {
   id: 'rain',
   draw(ctx, s) {
     setLight(RAINY);
-    ctx.drawImage(held('rain:room', roomLayer), 0, 0);
+    ctx.drawImage(held('rain:room', roomLayer), LEFT, 0);
     bokeh(ctx, s);
     fallingRain(ctx, s);
     runners(ctx, s);
@@ -238,7 +238,7 @@ export const rain = {
       });
       ctx.restore();
     }
-    ctx.drawImage(soft('rain:near', 2.5, near), 0, 0);
+    ctx.drawImage(soft('rain:near', 2.5, near), LEFT, 0);
     steam(ctx, 150, 852, s, { h: 120, w: 14, a: 0.4 });
     // the warm lamp from off the left edge rims the room
     glow(ctx, -80, 820, 700, [255, 180, 110], 0.4);
