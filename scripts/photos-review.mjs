@@ -5,6 +5,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 
 await mkdir("artifacts", { recursive: true });
 const reports = [];
+const photoSelector = ".wood-photo img, .canvas-surface img";
 for (const [name, engine] of Object.entries({ chromium, webkit })) {
   const browser = await engine.launch(
     name === "chromium" ? { channel: "chrome" } : {},
@@ -28,11 +29,13 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
     await expect(page.locator("[data-wood-project] picture")).toHaveCount(4);
     await expect(page.locator(".wood-placeholder")).toHaveCount(0);
     await expect(page.locator(".canvas-frame")).toHaveCount(7);
+    await expect(page.locator(".canvas-surface img")).toHaveCount(7);
+    await expect(page.locator(".art-placeholder")).toHaveCount(0);
     await expect(page.locator(".frame-mat,.picture-frame")).toHaveCount(0);
     const layouts = [];
     for (const width of [1440, 768, 360]) {
       await page.setViewportSize({ width, height: 1000 });
-      for (const photo of await page.locator(".wood-photo img").all()) {
+      for (const photo of await page.locator(photoSelector).all()) {
         await photo.scrollIntoViewIfNeeded();
         await expect
           .poll(() =>
@@ -40,18 +43,20 @@ for (const [name, engine] of Object.entries({ chromium, webkit })) {
           )
           .toBe(true);
       }
-      const photos = await page
-        .locator(".wood-photo img")
-        .evaluateAll((images) =>
-          images.map((img) => ({
-            alt: img.alt,
-            source: img.currentSrc,
-            loading: img.loading,
-            ratioError: Math.abs(
-              img.width / img.height - img.naturalWidth / img.naturalHeight,
-            ),
-          })),
-        );
+      const photos = await page.locator(photoSelector).evaluateAll((images) =>
+        images.map((img) => ({
+          alt: img.alt,
+          source: img.currentSrc,
+          loading: img.loading,
+          // Sub-pixel box against the source's pixel dimensions: the integer
+          // img.width/naturalWidth pair misreports small landscape frames.
+          ratioError: Math.abs(
+            img.getBoundingClientRect().width /
+              img.getBoundingClientRect().height -
+              img.getAttribute("width") / img.getAttribute("height"),
+          ),
+        })),
+      );
       assert.ok(
         photos.every(
           (img) => img.alt && img.loading === "lazy" && img.ratioError < 0.02,

@@ -335,7 +335,7 @@
 .gallery-wall {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: 220px 180px 190px 210px;
+  grid-template-rows: 275px 180px 215px 245px;
   column-gap: 22px;
   row-gap: 20px;
   max-width: 1260px;
@@ -353,7 +353,7 @@
 }
 .gallery-piece-2 {
   grid-area: 1 / 5 / 2 / 9;
-  width: 84%;
+  width: 96%;
   justify-self: center;
 }
 .gallery-piece-3 {
@@ -362,19 +362,19 @@
 }
 .gallery-piece-4 {
   grid-area: 3 / 1 / 4 / 3;
-  width: 85%;
-  justify-self: center;
 }
 .gallery-piece-5 {
   grid-area: 3 / 11 / 4 / 13;
-  width: 85%;
-  justify-self: center;
 }
 .gallery-piece-6 {
-  grid-area: 4 / 2 / 5 / 5;
+  grid-area: 4 / 1 / 5 / 5;
+  width: 82%;
+  justify-self: end;
 }
 .gallery-piece-7 {
-  grid-area: 4 / 9 / 5 / 12;
+  grid-area: 4 / 9 / 5 / 13;
+  width: 82%;
+  justify-self: start;
 }
 .canvas-frame {
   --frame: #75563e;
@@ -418,7 +418,7 @@
   color: #665f4c;
 }
 .landscape .art-placeholder {
-  aspect-ratio: 1.85;
+  aspect-ratio: 1.6;
 }
 .square .art-placeholder {
   aspect-ratio: 1;
@@ -573,7 +573,7 @@
 
 @media (min-width: 1650px) {
   .gallery-wall {
-    grid-template-rows: 230px 200px 210px 220px;
+    grid-template-rows: 285px 200px 235px 255px;
   }
 }
 @media (max-width: 1100px) {
@@ -611,7 +611,7 @@
   }
   .gallery-wall {
     column-gap: 15px;
-    grid-template-rows: 170px 140px 145px 155px;
+    grid-template-rows: 205px 140px 165px 175px;
   }
   .sunny-room {
     margin: 0 -15px;
@@ -787,8 +787,6 @@
   }
   .gallery-piece-4 {
     grid-area: 2 / 2;
-    width: 75%;
-    justify-self: center;
   }
   .gallery-piece-5 {
     grid-area: 4 / 1 / 6 / 2;

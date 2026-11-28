@@ -2,6 +2,15 @@
 
 Implementation dates: September 19–21, 2026. Deployed September 21, 2026.
 
+## Art close-ups and larger frames — November 28
+
+- Hung the seven supplied close-ups (`incoming/paint-1.jpeg` to `paint-7.jpeg`) in the seven courtyard frames, in filename order, with descriptive alt text. No titles were supplied, so filled frames are captioned `CLOSE-UP 01` to `07`. The intro line "Artwork is on its way." became "Each frame holds a close-up of one canvas."
+- `scripts/prepare-artwork.mjs` writes `src/assets/images/artwork/01.webp` to `07.webp`: 1600px maximum long edge, WebP quality 88, no EXIF/GPS/XMP/IPTC metadata. All originals are 3:4 portraits. Frames 1 and 3 show the whole photograph; frames 2, 6, and 7 hold a 1.6:1 band and frames 4 and 5 a square, cropped in the script. Frame 5's square is centred on the line between the dark and grey halves of the canvas. Source size went from 199.20MB to 2.06MB. Originals stay in the ignored `incoming/` folder.
+- Enlarged the five smaller frames. Measured at 1440px: frame 2 from 338×190 to 387×248, frames 4 and 5 from 162 to 190 square, frames 6 and 7 from 297×168 to 330×213. The landscape frames changed proportion from 1.85:1 to 1.6:1 at Sean's request, to be taller. Frames 1 and 3 are unchanged at 297×390. Wall rows grew to make room. On phones the frames already fill their columns; only frame 4 grew, from 111 to 149 square at 375px.
+- Astro check reports zero errors and warnings (one existing hint in `scripts/films-review.mjs`). All 20 unit tests pass, including seven new artwork format/dimension/metadata checks. Production build passes.
+- `scripts/photos-review.mjs` now also requires seven loaded art images and no placeholders. Chromium and WebKit pass at 360, 768, and 1440px: all 11 photographs load undistorted, no frames overlap, no page-width overflow, no page errors, and no automated WCAG A/AA violations in the two sections. Its aspect check now compares the sub-pixel box with the source dimensions, because the integer comparison misreported small landscape frames by up to 0.03 with no real distortion. Screenshots at 375, 768, 1000, and 1440px were visually reviewed.
+- Lighthouse was not remeasured. No commit or deployment was performed.
+
 ## Production release — September 21
 
 - Verified `https://seanmh-gaudi.pages.dev` returns 200 before updating the edge route.
