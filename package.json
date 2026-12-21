@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check:shared": "node scripts/check-shared.mjs"
+    "check:shared": "node scripts/check-shared.mjs",
+    "check:skills": "node scripts/validate-skills.mjs plugin/skills"
   },
   "engines": {
     "node": ">=22.12"

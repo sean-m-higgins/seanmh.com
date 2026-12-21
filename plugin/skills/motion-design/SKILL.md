@@ -14,6 +14,10 @@ metadata:
 
 # Motion Design Skill
 
+> **On seanmh.com** this is a general reference. The version's own recorded
+> curve and durations, and the `site-craft` skill, take precedence where they
+> disagree: ambient layers are optional, and reduced motion may be opacity-only.
+
 ## When to Apply
 
 Use this skill when:

@@ -14,7 +14,11 @@ template and not the other versions.
    `~/SoftLot/MyWebsite/seanmh.com/wiki/` (h-gaudi also has `docs/design.md`).
 2. Read `~/SoftLot/MyWebsite/seanmh.com/.inspiration` and note which entries
    this version draws on.
-3. Read the `site-craft` skill; it is the floor every version must clear.
+3. Find the version's own tokens (the table in the `audit-version` skill says
+   where each version keeps them): palette, type, spacing, signature curve
+   and durations. A value outside them is a finding; a deliberate choice
+   inside them is not.
+4. Read the `site-craft` skill; it is the floor every version must clear.
 
 ## Look
 
@@ -24,10 +28,15 @@ Use the Playwright MCP browser tools. Do not review from source alone.
   scrolling through. Look at every screenshot.
 - Console errors and failed network requests.
 - Keyboard pass: tab order, visible focus, no traps.
-- `prefers-reduced-motion: reduce` emulated and reloaded.
+- `prefers-reduced-motion: reduce` emulated (`browser_emulate_media`) and
+  reloaded.
 - The specific change you were asked about, exercised directly.
 - For motion, capture before and mid-transition frames and judge timing,
-  easing, and order against the `motion-design` skill.
+  easing, and order against the version's recorded motion first, then the
+  `motion-design` skill.
+- Canvas and WebGL pages carry little DOM text, and WebGL renders black
+  without a GPU. Judge them from screenshots, and say when a black canvas may
+  be the headless browser rather than the page.
 
 ## Report
 

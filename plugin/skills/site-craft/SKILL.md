@@ -26,6 +26,11 @@ What this skill does decide is the craft floor every version must clear.
 ## 2. Motion
 
 Read the `motion-design` skill for timing, easing, and choreography decisions.
+It is a general reference; where it disagrees with this file or with the
+version's own recorded motion, those win. In particular, ambient motion is a
+choice, not a requirement (a terminal or a systems map may want none), and
+under reduced motion an opacity-only change is correct, not a flaw.
+
 The floor:
 
 - **One personality per version, stated once.** Record its signature curve and
@@ -98,12 +103,14 @@ Before calling a page done:
 - [ ] Works without JavaScript (content readable, links work)
 - [ ] Reduced motion honoured
 - [ ] No console errors or failed requests
-- [ ] Version switcher present and the way back to other versions works
+- [ ] A way back to the rest of the site: the switcher, a path app's
+      ported dial (Blueprint, Travel), or the masthead link (Films)
 - [ ] Favicon and a branded 404 on any page a visitor can land on
 - [ ] `noindex` on Pages origins and unpublished drafts; indexed pages in the
       sitemap
 
-Then run the `verify-version` skill.
+Then run the `verify-version` skill. To review or polish a version that
+already exists, use `audit-version`.
 
 ---
 

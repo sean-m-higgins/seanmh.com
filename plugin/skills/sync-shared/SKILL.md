@@ -37,7 +37,13 @@ That file is the source of truth; read it first in case the list has changed.
 - `version/nexus` keeps the shared files in its tree but does not import
   them, and its switcher copy has diverged on purpose. Leave it alone unless
   asked.
+- The path apps are outside the contract. Blueprint and Travel carry
+  hand-ported copies of the switcher, restyled in their own tokens: carry a
+  markup or script change across by hand and check both at `/systems/` and
+  `/travel/`. Films does not render the dial. See `wiki/Version-Switcher.md`.
 - A new entry in `VersionSwitcher.astro` is part of launching a version; see
   the `new-version` skill.
+- When the content changes something a wiki page states (a job, a project,
+  the switcher's options), update it with `sync-docs`.
 - Pushing a version branch deploys it. List the branches you changed and ask
   before pushing.

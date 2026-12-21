@@ -65,10 +65,12 @@ Every branch carries an `AGENTS.md` (read by any coding agent) and a
 where the docs live, and the rules that hold on every branch.
 
 `plugin/` is a Claude Code plugin for the site, published from this repo:
-skills for craft, motion, verification, shared-file sync, and launching a new
-version; a `design-reviewer` agent; and guard hooks that confirm before a
-version push, keep `wrangler deploy` on `main`, and keep shared files on
-`content`. Each branch's `.claude/settings.json` enables it along with the
+skills for craft, motion, auditing a version, verification, deploying, the
+films pipeline, shared-file and docs sync, plans, surveying references, and
+launching a new version; a `design-reviewer` agent; and guard hooks that
+confirm before a version push, keep `wrangler deploy` on `main`, and keep
+shared files on `content`. `npm test` validates the skills against the Agent
+Skills spec (`npm run check:skills` alone). Each branch's `.claude/settings.json` enables it along with the
 Playwright and Cloudflare plugins. To install it by hand:
 
 ```
