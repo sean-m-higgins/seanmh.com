@@ -73,11 +73,10 @@ version (below).
   deploy of the site, but it is public: commit only when Sean asks.
 - **`main`:** commit when Sean asks; pushing `main` does not deploy the
   Worker.
-- **Plugin changes:** bump `version` in `plugin/.claude-plugin/plugin.json`,
-  run `npm test` and `claude plugin validate plugin`, then
-  `claude plugin update seanmh@seanmh` and restart Claude Code. The plugin is
-  installed from this directory, but sessions run a cached copy keyed by
-  version: without the bump nothing changes.
+- **Plugin changes:** run `npm test` and `claude plugin validate plugin`,
+  then `/reload-plugins` or start a new session. Claude Code reads the plugin
+  straight from `plugin/`, so no `claude plugin update` is needed. Bump
+  `version` in `plugin/.claude-plugin/plugin.json` only to mark a release.
 
 ## Check before you finish
 

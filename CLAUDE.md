@@ -22,8 +22,9 @@ The `seanmh` plugin (in `plugin/`, enabled by `.claude/settings.json`) adds:
   warn when Node is below 22
 
 `npm test` validates every skill (frontmatter, links, ports) with
-`scripts/validate-skills.mjs`. After changing the plugin, bump its version in
-`plugin/.claude-plugin/plugin.json`, then `claude plugin update seanmh@seanmh`.
+`scripts/validate-skills.mjs`. Claude Code reads the plugin straight from
+`plugin/`, so an edit takes effect at the next session start or after
+`/reload-plugins`; no version bump or `claude plugin update` is needed.
 
 Browser checks use the Playwright MCP server. Cloudflare logs, builds, and
 deployments are available through the Cloudflare plugin.
