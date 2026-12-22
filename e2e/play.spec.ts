@@ -142,3 +142,18 @@ test("a browser that refuses storage still plays", async ({ page }) => {
   await page.evaluate(() => window.__lab.autoplay(0.6, 1));
   await expect(page.locator("#over-score")).not.toHaveText("0");
 });
+
+test("keyboard play survives denied gamepad access and unavailable sound", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.getGamepads = () => { throw new DOMException("denied", "SecurityError"); };
+    Object.defineProperty(window, "AudioContext", { value: undefined });
+    Object.defineProperty(window, "OfflineAudioContext", { value: undefined });
+  });
+  await openPlaying(page);
+  await page.keyboard.down("Space");
+  await ride(page, 10);
+  await expect(page.locator("#hud-score")).not.toHaveText("0");
+  await page.keyboard.up("Space");
+  await page.keyboard.press("r");
+  expect(await mode(page)).toBe("play");
+});

@@ -3,7 +3,7 @@
 // (spin / grab), plus the handful of commands that work the screens.
 
 import type { InputState } from "../sim/state";
-import { setDevice } from "./device";
+import { gamepads, setDevice } from "./device";
 
 export type Command = "restart" | "pause" | "mute" | "confirm" | "next" | "prev";
 
@@ -147,7 +147,7 @@ export function createInput(opts: Options): InputState {
   const wasDown = new Set<number>();
 
   function poll(): void {
-    const active = navigator.getGamepads().find((p) => p?.connected);
+    const active = gamepads().find((p) => p?.connected);
     if (!active) {
       polling = 0;
       pad.dir = 0;
@@ -193,11 +193,13 @@ export function createInput(opts: Options): InputState {
   opts.steerZone.addEventListener("pointermove", onSteerMove);
   opts.steerZone.addEventListener("pointerup", onSteerEnd);
   opts.steerZone.addEventListener("pointercancel", onSteerEnd);
+  opts.steerZone.addEventListener("lostpointercapture", onSteerEnd);
   opts.pumpBtn?.addEventListener("pointerdown", onPumpDown);
   opts.pumpBtn?.addEventListener("pointerup", onPumpEnd);
   opts.pumpBtn?.addEventListener("pointercancel", onPumpEnd);
+  opts.pumpBtn?.addEventListener("lostpointercapture", onPumpEnd);
   opts.pumpBtn?.addEventListener("contextmenu", (e) => e.preventDefault());
-  if (navigator.getGamepads().some(Boolean)) startPolling(); // connected before the game loaded
+  if (gamepads().some(Boolean)) startPolling(); // connected before the game loaded
 
   return state;
 }

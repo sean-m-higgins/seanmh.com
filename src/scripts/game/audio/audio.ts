@@ -48,7 +48,7 @@ function saveMuted(on: boolean): void {
 interface Live {
   ctx: AudioContext;
   fader: GainNode;
-  recording: MediaStreamAudioDestinationNode;
+  recording: MediaStreamAudioDestinationNode | null;
 }
 
 export function createAudio(): GameAudio {
@@ -57,7 +57,8 @@ export function createAudio(): GameAudio {
   let live: Live | null = null;
   let engine: Engine | null = null;
   // Rendered ahead of the first gesture, so the music is there on the drop
-  let sounds = muted ? null : renderSounds();
+  const prepare = () => renderSounds().catch(() => null);
+  let sounds = muted ? null : prepare();
 
   const audible = (): boolean => !muted && !document.hidden;
 
@@ -65,14 +66,26 @@ export function createAudio(): GameAudio {
     const ctx = new AudioContext({ latencyHint: "interactive" });
     const fader = ctx.createGain();
     fader.gain.value = 0;
-    const recording = ctx.createMediaStreamDestination();
     fader.connect(ctx.destination);
-    fader.connect(recording);
-    void (sounds ??= renderSounds()).then((ready) => {
-      engine = new Engine(ctx, ready);
-      engine.setMode(mode);
-      engine.output.connect(fader);
+    let recording = null;
+    try {
+      recording = ctx.createMediaStreamDestination();
+      fader.connect(recording);
+    } catch {
+      // A browser without audio capture can still play sound.
+    }
+    void (sounds ??= prepare()).then((ready) => {
+      if (!ready) throw new Error("Sound preparation failed");
+      const next = new Engine(ctx, ready);
+      next.setMode(mode);
+      next.output.connect(fader);
+      engine = next;
       setInterval(() => running() && engine?.pump(), PUMP_MS);
+    }).catch(() => {
+      // Release the context and let the next drop-in retry.
+      live = null;
+      sounds = null;
+      void ctx.close().catch(() => {});
     });
     return { ctx, fader, recording };
   }
@@ -93,7 +106,11 @@ export function createAudio(): GameAudio {
 
   function unlock(): void {
     if (muted) return;
-    live ??= open();
+    try {
+      live ??= open();
+    } catch {
+      return; // AudioContext unavailable. Keep the run playable.
+    }
     settle();
   }
 
@@ -124,7 +141,7 @@ export function createAudio(): GameAudio {
       else unlock();
     },
     get stream() {
-      return live?.recording.stream ?? null;
+      return live?.recording?.stream ?? null;
     },
   };
 }

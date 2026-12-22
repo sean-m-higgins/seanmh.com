@@ -89,7 +89,12 @@ describe("pausing", () => {
     const g = await dropIn();
     g.play(3);
     g.actions().togglePause();
+    const before = g.drawn.length;
     g.play(5);
+    expect(g.drawn.length).toBe(before + 1);
+    g.resize();
+    g.play(1);
+    expect(g.drawn.length).toBe(before + 2);
     expect(g.last().frame.time).toBeCloseTo(3, 1);
     g.actions().togglePause();
     g.play(1);
@@ -289,7 +294,9 @@ describe("reduced motion", () => {
     g.play(1);
     const still = g.last().frame;
     expect(still.phase).toBe("air");
+    const before = g.drawn.length;
     g.play(10);
+    expect(g.drawn.length).toBe(before);
     expect(g.last().frame).toEqual(still);
     const file = g.actions().recordClip();
     g.play(0.5);

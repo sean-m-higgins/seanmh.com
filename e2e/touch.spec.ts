@@ -37,3 +37,13 @@ test("results fit the phone and the way back in is on screen", async ({ page }) 
   await page.locator("#over-restart").tap();
   await expect(page.locator("#hud")).toBeVisible();
 });
+
+test("a new result opens at the score after scrolling to restart", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 380 });
+  await openLab(page);
+  await finishRun(page);
+  await page.locator("#over-restart").tap();
+  await expect(page.locator("#hud")).toBeVisible();
+  await finishRun(page);
+  await expect(page.locator("#over-title")).toBeInViewport({ ratio: 1 });
+});

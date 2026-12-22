@@ -19,6 +19,8 @@ export function showScreen(screen: Screen): void {
   for (const { layer } of Object.values(LAYERS)) {
     document.getElementById(layer)!.inert = layer !== LAYERS[screen].layer;
   }
+  // A short screen may still be scrolled to the previous run's restart button.
+  layerOf(screen).scrollTop = 0;
   document.getElementById(LAYERS[screen].focus)!.focus({ preventScroll: true });
 }
 

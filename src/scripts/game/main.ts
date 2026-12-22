@@ -52,6 +52,7 @@ async function create(): Promise<Game> {
   const view = new FrameView();
   const ghostView = new FrameView();
   let mode: Mode = "title";
+  let frozenDrawn = false;
   let heat = 0;
   let acc = 0;
   /** World speed: slow motion through the air of a replay, real time everywhere else. */
@@ -119,6 +120,10 @@ async function create(): Promise<Game> {
       });
       if (mode === "replay") stage.setShot("replay");
       clipDone = null;
+      if (!complete && still()) {
+        rewind();
+        frozenDrawn = false;
+      }
       const file = await clip.stop();
       return complete ? file : null;
     },
@@ -132,6 +137,7 @@ async function create(): Promise<Game> {
   });
 
   function setMode(next: Mode): void {
+    frozenDrawn = false;
     mode = next;
     audio.setMode(next);
     ui.show(next === "replay" ? "over" : next);
@@ -255,7 +261,10 @@ async function create(): Promise<Game> {
     if (mode === "play") ui.frame(f, best);
     // Nobody is riding in a still, so nothing rushes past
     audio.update(still() ? { ...f, phase: "over", speed: 0, height: 0, spinVel: 0, netRot: 0, grabbing: false } : f, rate);
+    // The soundtrack still needs updates while the 3D scene is stationary.
+    if (!moving && frozenDrawn && !lab) return;
     stage.render(f, g, dt, moving ? realDt : 0);
+    frozenDrawn = !moving;
   }
 
   // --- The loop: asleep behind a still title, awake from the first drop-in ---
@@ -290,6 +299,7 @@ async function create(): Promise<Game> {
   // A still title has no next frame to fix the picture after a resize. Observed after
   // the stage, whose own observer has therefore already noted the new size
   new ResizeObserver(() => {
+    frozenDrawn = false;
     if (!frameId && !lost && !lab) draw(0);
   }).observe(canvas);
   stage.onLost(() => {

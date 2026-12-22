@@ -21,6 +21,15 @@ export function watchDevice(): void {
   addEventListener("gamepadconnected", () => setDevice("gamepad"));
 }
 
+/** Some browsers expose the API but deny access to this page. */
+export function gamepads(): (Gamepad | null)[] {
+  try {
+    return navigator.getGamepads?.() ?? [];
+  } catch {
+    return [];
+  }
+}
+
 /** Strength and length of the thump, and the phone's version of it in milliseconds. */
 const FEEL: Record<LandingQuality, { strong: number; weak: number; ms: number; buzz: number | number[] }> = {
   clean: { strong: 0.35, weak: 0.6, ms: 90, buzz: 18 },
@@ -33,9 +42,9 @@ export function thump(quality: LandingQuality): void {
   const device = currentDevice();
   if (device === "touch") navigator.vibrate?.(buzz);
   if (device !== "gamepad") return;
-  for (const pad of navigator.getGamepads()) {
+  for (const pad of gamepads()) {
     pad?.vibrationActuator
-      ?.playEffect("dual-rumble", { duration: ms, strongMagnitude: strong, weakMagnitude: weak })
+      ?.playEffect?.("dual-rumble", { duration: ms, strongMagnitude: strong, weakMagnitude: weak })
       .catch(() => {}); // not every pad has motors
   }
 }
