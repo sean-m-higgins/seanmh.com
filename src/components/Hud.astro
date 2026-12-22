@@ -1,164 +1,484 @@
 ---
-// In-game HUD: DOM over the canvas, three readables (score, chain, clock)
-// plus a personal-best progress bar, trick popups, and touch controls.
+// In-run display. Corners hold what you check (score, clock); the middle holds
+// what you feel (chain, call-out) and, low over the flat where the rider never
+// is while airborne, the landing dial. Wired up in ui/hud.ts.
+import { T } from "../scripts/game/sim/tuning";
+
+const RADIUS = 43;
+const at = (deg: number) =>
+  [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)].map((v) => (v * RADIUS).toFixed(2)).join(" ");
+/** Landing windows on both sides: a board can come down either way round. */
+const marks = (half: number) =>
+  [0, 180].map((c) => `M${at(c - half)}A${RADIUS} ${RADIUS} 0 0 1 ${at(c + half)}`).join("");
 ---
 
-<div id="hud" class="pointer-events-none fixed inset-0 z-10 hidden">
-  <!-- Score + chain -->
-  <div class="absolute left-5 top-5">
-    <p class="font-mono text-[0.65rem] uppercase tracking-[0.25em] text-neutral-500">score</p>
-    <div class="flex items-baseline gap-3">
-      <span id="hud-score" class="font-mono text-4xl font-bold tabular-nums">0</span>
-      <span
-        id="hud-chain"
-        class="rounded-full border border-neutral-700 px-2.5 py-0.5 font-mono text-sm text-neutral-300"
-        >×1</span
-      >
+<div id="hud" class="screen" inert>
+  <div class="score">
+    <p><span class="sr-only">Score</span> <span id="hud-score" class="wide figure">0</span></p>
+    <div id="hud-best" hidden>
+      <div class="best-track"><div id="hud-best-fill"></div></div>
+      <p id="hud-best-text"></p>
     </div>
   </div>
 
-  <!-- Clock -->
-  <div class="absolute right-5 top-5 text-right">
-    <p class="font-mono text-[0.65rem] uppercase tracking-[0.25em] text-neutral-500">time</p>
-    <span id="hud-clock" class="font-mono text-4xl font-bold tabular-nums">40.0</span>
+  <div class="clock">
+    <p>
+      <span id="hud-bonus" class="wide"></span>
+      <span class="sr-only">Seconds left</span>
+      <span id="hud-clock" class="wide figure">40.0</span>
+    </p>
+    <div class="tools">
+      <button type="button" class="tool" data-mute aria-label="Sound" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" stroke="none"></path>
+          <path class="tool-on" d="M15 9a4.2 4.2 0 0 1 0 6M17.6 6.4a8 8 0 0 1 0 11.2"></path>
+          <path class="tool-off" d="m15.5 9.5 5 5m0-5-5 5"></path>
+        </svg>
+      </button>
+      <button id="hud-pause" type="button" class="tool" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12" stroke-width="3"></path></svg>
+      </button>
+    </div>
   </div>
 
-  <!-- Personal-best progress -->
-  <div id="hud-pb" class="absolute left-1/2 top-6 hidden w-44 -translate-x-1/2 sm:w-64">
-    <div class="h-1 overflow-hidden rounded-full bg-neutral-800">
-      <div id="hud-pb-fill" class="h-full w-0 rounded-full bg-accent transition-[width] duration-200"></div>
-    </div>
-    <p class="mt-1.5 text-center font-mono text-[0.65rem] uppercase tracking-[0.25em] text-neutral-500">
-      personal best
+  <div class="moment">
+    <div class="chain"><span id="hud-chain" class="wide" data-heat="cold">×1</span><span id="hud-chain-lost" class="wide" aria-hidden="true"></span></div>
+    <p id="hud-callout">
+      <strong id="hud-callout-name" class="wide"></strong>
+      <span id="hud-callout-detail"></span>
     </p>
   </div>
 
-  <!-- Trick popups -->
-  <div
-    id="hud-popups"
-    class="absolute left-1/2 top-[30%] flex -translate-x-1/2 flex-col items-center gap-2"
-  ></div>
+  <p id="hud-cue"></p>
 
-  <!-- Onboarding hint -->
-  <p
-    id="hud-hint"
-    class="absolute bottom-8 left-1/2 hidden w-max max-w-[90vw] -translate-x-1/2 text-center font-mono text-sm text-neutral-400"
-  ></p>
+  <div class="landing">
+    <div id="hud-dial" aria-hidden="true">
+      <svg viewBox="-50 -50 100 100">
+        <circle class="dial-face" r="49"></circle>
+        <path class="dial-ok" d={marks(T.LAND_SKETCHY)}></path>
+        <path class="dial-clean" d={marks(T.LAND_CLEAN)}></path>
+      </svg>
+      <svg id="hud-board" viewBox="-50 -50 100 100"><path d="M-31 0H31"></path></svg>
+      <span id="hud-degrees" class="wide">0°</span>
+    </div>
+  </div>
 
-  <!-- Touch pump/grab button -->
-  <button
-    id="pump-btn"
-    type="button"
-    class="pointer-events-auto absolute bottom-8 right-6 hidden h-24 w-24 touch-none select-none items-center justify-center rounded-full border-2 border-accent/60 bg-accent/15 font-mono text-sm font-bold tracking-widest text-accent-light backdrop-blur-sm active:bg-accent/40"
-    aria-label="Hold to pump on the wall, grab in the air"
-  >
-    PUMP
-  </button>
-
-  <!-- Quiet way home during play -->
-  <a
-    href="/?v=a-scroll"
-    class="pointer-events-auto absolute bottom-4 left-4 font-mono text-xs text-neutral-600 transition-colors hover:text-neutral-300"
-    >seanmh.com</a
-  >
+  <button id="pump-btn" type="button" tabindex="-1" data-for="touch"><span id="pump-label">Pump</span></button>
+  <div id="steer-marker" aria-hidden="true"><div id="steer-knob"></div></div>
 </div>
 
-<style is:global>
-  /* Touch-only reveal for the pump button */
-  @media (pointer: coarse) {
-    #pump-btn {
-      display: flex;
-    }
+<!-- Outside the HUD so it survives the change to results, when the HUD goes inert -->
+<p id="announcer" class="sr-only" aria-live="polite"></p>
+
+<style>
+  #hud {
+    z-index: 10;
+    pointer-events: none;
+    /* Shade in the corners, so small figures clear 4.5:1 over lit snow or the
+       big screens, and only a breath of it in the middle where the sky is */
+    background:
+      radial-gradient(var(--shade, 28rem 13rem) at 0 0, rgb(11 13 26 / 0.88), rgb(11 13 26 / 0.74) 62%, transparent),
+      radial-gradient(var(--shade, 24rem 13rem) at 100% 0, rgb(11 13 26 / 0.88), rgb(11 13 26 / 0.74) 62%, transparent),
+      linear-gradient(to bottom, rgb(11 13 26 / var(--band-strength, 0.55)) var(--band, 6rem, transparent 13rem));
+  }
+  :global(html[data-screen="play"]) #hud {
+    transition-duration: var(--slow), 0s;
   }
 
-  /* Chain pill states */
-  #hud-chain.chain-hot {
-    border-color: var(--color-accent);
-    color: var(--color-accent-light);
-  }
-  #hud-chain.pop {
-    animation: chain-pop 0.3s cubic-bezier(0.2, 0, 0, 1.4);
-  }
-  @keyframes chain-pop {
-    40% {
-      transform: scale(1.35);
-    }
-  }
-
-  /* Clock urgency: size + weight, not colour alone */
-  #hud-clock.clock-low {
-    color: #f0abab;
-    animation: clock-tick 1s ease-in-out infinite;
-  }
-  @keyframes clock-tick {
-    50% {
-      transform: scale(1.12);
-    }
-  }
-
-  /* PB bar once passed */
-  #hud-pb.pb-passed #hud-pb-fill {
-    background: #3ddc84;
-    box-shadow: 0 0 12px rgba(61, 220, 132, 0.7);
-  }
-
-  /* Trick popups */
-  .popup {
-    text-align: center;
-    font-family: var(--font-mono);
-    animation: popup-rise 1.1s ease-out forwards;
-  }
-  .popup-main {
-    font-size: 2rem;
+  .figure {
+    display: inline-block;
+    font-size: clamp(2rem, 1.2rem + 2.6vw, 3.5rem);
     font-weight: 700;
-    letter-spacing: 0.02em;
+    line-height: 1;
   }
-  .popup-sub {
-    margin-top: 0.15rem;
-    font-size: 0.85rem;
-    color: rgb(163 163 163);
+
+  .score,
+  .clock {
+    position: absolute;
+    top: var(--pad-t);
   }
-  .popup--clean .popup-main {
-    color: var(--color-accent-light);
-    text-shadow: 0 0 18px rgba(99, 102, 241, 0.65);
+  .score {
+    left: var(--pad-l);
   }
-  .popup--sketchy .popup-main {
-    color: rgb(212 212 212);
+  #hud-score {
+    transform-origin: left center;
   }
-  .popup--bail .popup-main {
-    color: #f28b8b;
-    text-shadow: 0 0 14px rgba(242, 139, 139, 0.4);
+  #hud-best {
+    margin-top: 0.625rem;
+    font-size: 0.9375rem;
+    font-variant-numeric: tabular-nums;
   }
-  .popup--info .popup-main {
-    color: #3ddc84;
-    text-shadow: 0 0 18px rgba(61, 220, 132, 0.6);
+  .best-track {
+    width: clamp(8rem, 18vw, 14rem);
+    height: 3px;
+    margin-bottom: 0.4rem;
+    overflow: hidden;
+    background: rgb(234 240 251 / 0.3);
   }
-  @keyframes popup-rise {
-    0% {
-      opacity: 0;
-      transform: translateY(14px) scale(0.9);
+  #hud-best-fill {
+    height: 100%;
+    background: var(--color-snow);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  #hud-best[data-ahead] {
+    color: var(--color-aurora);
+  }
+  #hud-best[data-ahead] #hud-best-fill {
+    background: var(--color-aurora);
+  }
+
+  .clock {
+    right: var(--pad-r);
+    text-align: right;
+  }
+  #hud-clock {
+    transform-origin: right center;
+  }
+  #hud-clock[data-low] {
+    color: var(--color-lamp);
+  }
+  #hud-bonus {
+    margin-right: 0.35rem;
+    font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+    font-weight: 700;
+    color: var(--color-aurora);
+    display: inline-block;
+    opacity: 0;
+  }
+  .tools {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0.25rem -0.625rem 0 0;
+  }
+  .tool {
+    pointer-events: auto;
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    cursor: pointer;
+    place-items: center;
+    border-radius: 3px;
+    transition: background-color var(--quick) var(--ease-air);
+  }
+  .tool:hover {
+    background: rgb(11 13 26 / 0.72);
+  }
+  .tool:active {
+    transform: scale(0.94);
+  }
+  .tool svg {
+    width: 1.625rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: square;
+  }
+  .tool[aria-pressed="true"] .tool-off,
+  .tool[aria-pressed="false"] .tool-on {
+    display: none;
+  }
+
+  .moment {
+    position: absolute;
+    top: calc(var(--pad-t) - 0.75rem);
+    left: 50%;
+    display: flex;
+    width: max-content;
+    max-width: 92vw;
+    flex-direction: column;
+    align-items: center;
+    transform: translateX(-50%);
+    text-align: center;
+  }
+  .chain {
+    transform-origin: top center;
+    transition: transform var(--standard) var(--ease-air);
+  }
+  #hud-chain,
+  #hud-chain-lost {
+    display: block;
+    font-size: clamp(4.5rem, 3rem + 5vw, 7rem);
+    font-weight: 800;
+    line-height: 1;
+  }
+  #hud-chain-lost {
+    position: absolute;
+    top: 0;
+    color: var(--color-lamp);
+    opacity: 0;
+  }
+  #hud-chain {
+    transition: color var(--standard) var(--ease-air);
+  }
+  #hud-chain[data-heat="hot"] {
+    color: #c5caff;
+  }
+  #hud-chain[data-heat="ablaze"] {
+    color: transparent;
+    background: linear-gradient(100deg, #b3b8ff, #d6bcff 50%, #9ff5d4);
+    background-clip: text;
+  }
+
+  #hud-callout {
+    margin-top: 0.25rem;
+    opacity: 0;
+    border-radius: 3px;
+    background: rgb(11 13 26 / 0.7);
+    padding: 0.5rem 1.125rem 0.625rem;
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+  }
+  #hud-callout strong {
+    display: block;
+    font-size: clamp(1.375rem, 1rem + 1.6vw, 2.25rem);
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  #hud-callout[data-quality="bail"] strong {
+    color: var(--color-lamp);
+  }
+  #hud-callout[data-quality="sketchy"] strong {
+    color: var(--color-frost);
+    font-weight: 500;
+  }
+
+  .landing {
+    position: absolute;
+    bottom: calc(var(--pad-b) + 1rem);
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    transform: translateX(-50%);
+  }
+  /* In the sky under the chain: anywhere lower and it covers the rider */
+  #hud-cue {
+    position: absolute;
+    top: calc(var(--pad-t) + 12.5rem);
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 88vw;
+    border-radius: 3px;
+    background: rgb(11 13 26 / 0.78);
+    padding: 0.5rem 1rem;
+    font-size: clamp(1.0625rem, 0.9rem + 0.7vw, 1.5rem);
+    font-weight: 500;
+    text-align: center;
+    text-wrap: balance;
+    opacity: 0;
+    transition: opacity var(--quick) var(--ease-air);
+  }
+  #hud-cue[data-on] {
+    opacity: 1;
+  }
+  #hud-cue[data-urgent] {
+    background: var(--color-snow);
+    color: var(--color-night);
+    font-size: clamp(1.375rem, 1rem + 0.8vw, 1.75rem);
+    font-weight: 700;
+  }
+  #hud-cue :global(.key) {
+    border-color: currentColor;
+    color: inherit;
+    font-size: 0.8em;
+  }
+
+  #hud-dial {
+    position: relative;
+    width: 7.5rem;
+    height: 7.5rem;
+    opacity: 0;
+    transition: opacity var(--quick) var(--ease-air);
+  }
+  #hud-dial[data-on] {
+    opacity: 1;
+  }
+  #hud-dial svg {
+    position: absolute;
+    inset: 0;
+    fill: none;
+    stroke-width: 2.5;
+  }
+  .dial-face {
+    fill: rgb(11 13 26 / 0.74);
+  }
+  .dial-ok {
+    stroke: var(--color-frost);
+  }
+  .dial-clean {
+    stroke: var(--color-frost);
+    stroke-width: 8;
+  }
+  #hud-board {
+    stroke: var(--color-frost);
+    stroke-linecap: round;
+    will-change: transform;
+  }
+  #hud-board path {
+    stroke-width: 3;
+  }
+  /* On the marks: board and marks fill in together, so it reads without colour */
+  #hud-dial[data-landing="clean"] .dial-clean {
+    stroke: var(--color-accent-light);
+    stroke-width: 11;
+  }
+  #hud-dial[data-landing="clean"] #hud-board {
+    stroke: #fff;
+  }
+  #hud-dial[data-landing="clean"] #hud-board path {
+    stroke-width: 9;
+  }
+  #hud-dial[data-landing="sketchy"] #hud-board path {
+    stroke-width: 6;
+  }
+  #hud-dial[data-landing="bail"] #hud-board {
+    stroke: var(--color-lamp);
+  }
+  #hud-degrees {
+    position: absolute;
+    left: calc(100% + 0.75rem);
+    top: 50%;
+    border-radius: 3px;
+    background: rgb(11 13 26 / 0.74);
+    padding: 0.15rem 0.5rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    transform: translateY(-50%);
+  }
+
+  #pump-btn {
+    position: absolute;
+    right: calc(var(--pad-r) + 0.25rem);
+    bottom: calc(var(--pad-b) + 1.25rem);
+    width: 7.25rem;
+    height: 7.25rem;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid rgb(234 240 251 / 0.8);
+    border-radius: 50%;
+    background: rgb(11 13 26 / 0.66);
+    font-size: 1.25rem;
+    font-weight: 700;
+    touch-action: none;
+    pointer-events: auto;
+    transition:
+      background-color var(--quick) var(--ease-air),
+      transform var(--quick) var(--ease-air);
+  }
+  /* A thumb in a hurry lands near the button, not on it */
+  #pump-btn::after {
+    position: absolute;
+    inset: -1.5rem;
+    border-radius: 50%;
+    content: "";
+  }
+  #pump-btn[data-held] {
+    background: var(--color-snow);
+    border-color: var(--color-night);
+    color: var(--color-night);
+    transform: scale(0.94);
+  }
+
+  #steer-marker {
+    position: absolute;
+    top: -3.5rem;
+    left: -3.5rem;
+    width: 7rem;
+    height: 7rem;
+    border: 2px solid rgb(234 240 251 / 0.7);
+    border-radius: 50%;
+    background: rgb(11 13 26 / 0.5);
+    opacity: 0;
+    transition: opacity var(--quick) var(--ease-air);
+  }
+  #steer-marker:global([data-on]) {
+    opacity: 1;
+  }
+  #steer-knob {
+    position: absolute;
+    inset: 1.75rem;
+    border-radius: 50%;
+    background: var(--color-snow);
+  }
+
+  /* Portrait: the chain drops to its own row, and the dial sits above the thumbs */
+  @media (max-width: 47.9375rem) {
+    #hud {
+      --shade: 12rem 7rem;
+      --band: 1rem, transparent 8rem;
     }
-    12% {
-      opacity: 1;
-      transform: translateY(0) scale(1.06);
+    .moment {
+      top: calc(var(--pad-t) + 5rem);
     }
-    22% {
-      transform: scale(1);
+    #hud-cue {
+      top: calc(var(--pad-t) + 16.5rem);
     }
-    75% {
-      opacity: 1;
+    .landing {
+      bottom: calc(var(--pad-b) + 10rem);
     }
-    100% {
-      opacity: 0;
-      transform: translateY(-16px);
+    #hud-dial {
+      width: 6.5rem;
+      height: 6.5rem;
+    }
+  }
+  @media (max-height: 30rem) {
+    #hud {
+      --shade: 15rem 6.5rem;
+      --band: 1rem, transparent 5rem;
+      --band-strength: 0.35;
+    }
+    #hud-callout strong {
+      font-size: 1.25rem;
+    }
+    .landing {
+      bottom: var(--pad-b);
+    }
+    #hud-cue {
+      top: auto;
+      bottom: calc(var(--pad-b) + 6.25rem);
+    }
+    #hud-dial {
+      width: 5.5rem;
+      height: 5.5rem;
+    }
+    #hud-chain,
+    #hud-chain-lost {
+      font-size: 4.5rem;
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .popup,
-    #hud-chain.pop,
-    #hud-clock.clock-low {
-      animation: none;
+  @media (prefers-contrast: more) {
+    #hud {
+      background: linear-gradient(to bottom, rgb(11 13 26 / 0.92) 7rem, transparent 14rem);
+    }
+    #hud-chain[data-heat="ablaze"] {
+      background: none;
+      color: #fff;
+    }
+  }
+  @media (forced-colors: active) {
+    .dial-face {
+      fill: Canvas;
+    }
+    .dial-ok,
+    .dial-clean,
+    #hud-board {
+      stroke: CanvasText !important;
+    }
+    .best-track {
+      border: 1px solid CanvasText;
+    }
+    #hud-best-fill,
+    #steer-knob {
+      background: CanvasText !important;
+      forced-color-adjust: none;
+    }
+    #hud-chain[data-heat="ablaze"] {
+      background: none;
+      color: CanvasText;
     }
   }
 </style>

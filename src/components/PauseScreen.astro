@@ -1,0 +1,86 @@
+---
+// Paused mid-run: the scene holds still behind a shade on the left, and the
+// ways on are a plain list.
+import VersionLinks from "./VersionLinks.astro";
+---
+
+<section id="screen-pause" class="screen" aria-labelledby="pause-title" inert>
+  <div class="pause">
+    <h2 id="pause-title" class="wide">Paused</h2>
+    <ul>
+      <li>
+        <button id="pause-resume" type="button" data-primary>Keep riding <kbd class="key" data-for="keyboard">Esc</kbd></button>
+      </li>
+      <li>
+        <button id="pause-restart" type="button">Start over <kbd class="key" data-for="keyboard">R</kbd></button>
+      </li>
+      <li>
+        <button type="button" data-mute aria-label="Sound" aria-pressed="true">
+          <span>Sound <span class="on">on</span><span class="off">off</span></span>
+          <kbd class="key" data-for="keyboard">M</kbd>
+        </button>
+      </li>
+    </ul>
+    <p class="mt-8 text-frost">Or leave the mountain for the rest of the site.</p>
+    <VersionLinks />
+  </div>
+</section>
+
+<style>
+  #screen-pause {
+    display: flex;
+    overflow-y: auto;
+    background: linear-gradient(to right, rgb(11 13 26 / 0.92), rgb(11 13 26 / 0.8) 24rem, rgb(11 13 26 / 0.25));
+  }
+  .pause {
+    margin: auto auto auto 0;
+    padding: var(--pad-t) var(--pad-r) var(--pad-b) var(--pad-l);
+  }
+  h2 {
+    font-size: clamp(2.5rem, 1.75rem + 3vw, 4.5rem);
+    font-weight: 700;
+    line-height: 1;
+  }
+  ul {
+    margin-top: 2rem;
+  }
+  ul button {
+    display: flex;
+    min-height: 3.5rem;
+    cursor: pointer;
+    align-items: center;
+    gap: 1rem;
+    font-size: 1.625rem;
+    font-weight: 500;
+    color: var(--color-frost);
+    transition:
+      color var(--quick) var(--ease-air),
+      transform var(--quick) var(--ease-air);
+  }
+  ul button:hover,
+  ul button:focus-visible {
+    color: #fff;
+    transform: translateX(0.5rem);
+  }
+  ul button:active {
+    transform: translateX(0.25rem);
+  }
+  button[aria-pressed="true"] .off,
+  button[aria-pressed="false"] .on {
+    display: none;
+  }
+
+  @media (max-height: 30rem) {
+    ul {
+      display: flex;
+      margin-top: 0.75rem;
+      gap: 2rem;
+    }
+    ul button {
+      font-size: 1.25rem;
+    }
+    .pause p {
+      margin-top: 0.75rem;
+    }
+  }
+</style>

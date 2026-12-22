@@ -2,24 +2,209 @@
 
 @variant dark (&:is(.dark *));
 
+/* The voice of a night broadcast: one family, where width is the volume.
+   Wide for anything that counts, regular for anything that explains. */
+@theme inline {
+  --font-sans: var(--font-archivo);
+}
+
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --color-accent: #6366f1;
   --color-accent-light: #818cf8;
+  --color-night: #0b0d1a;
+  --color-haze: #1c2340;
+  --color-snow: #eaf0fb;
+  --color-frost: #c3cee6; /* secondary text; only ever on a scrim */
+  --color-lamp: #ffc49b; /* trouble: low clock, bails */
+  --color-aurora: #86f0cb; /* ahead of your best */
+}
+
+:root {
+  /* The pop off the lip, then the hang. Everything in the interface moves on
+     this curve; ui/motion.ts reads these same tokens. */
+  --ease-air: cubic-bezier(0.16, 1, 0.3, 1);
+  --quick: 160ms;
+  --standard: 420ms;
+  --slow: 900ms;
+
+  --pad-t: max(1.25rem, env(safe-area-inset-top));
+  --pad-r: max(1.25rem, env(safe-area-inset-right));
+  --pad-b: max(1.25rem, env(safe-area-inset-bottom));
+  --pad-l: max(1.25rem, env(safe-area-inset-left));
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --pad-t: 2.25rem;
+    --pad-r: 2.75rem;
+    --pad-b: 2.25rem;
+    --pad-l: 2.75rem;
+  }
 }
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
-    scroll-padding-top: 5rem;
-  }
-
   body {
-    @apply bg-white text-neutral-900 dark:bg-[#0a0a0a] dark:text-neutral-100 transition-colors duration-300;
+    @apply bg-night font-sans text-snow antialiased;
   }
 
   ::selection {
-    @apply bg-accent/20 text-accent;
+    @apply bg-accent text-white;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-snow);
+    outline-offset: 3px;
+    /* A dark halo keeps the ring visible when it crosses lit snow */
+    box-shadow: 0 0 0 3px var(--color-night);
+  }
+}
+
+@layer components {
+  .wide {
+    font-stretch: 125%;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  /* Full-screen layers over the canvas. <html data-screen> picks the one that
+     shows; ui/screens.ts keeps the others inert. */
+  .screen {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--standard) var(--ease-air),
+      visibility 0s var(--standard);
+  }
+  html[data-screen="title"] #screen-start,
+  html[data-screen="play"] #hud,
+  html[data-screen="paused"] #screen-pause,
+  html[data-screen="over"] #screen-over,
+  html[data-screen="fallback"] #screen-fallback {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  .action {
+    display: inline-flex;
+    min-height: 2.75rem;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    border: 1px solid rgb(234 240 251 / 0.55);
+    border-radius: 3px;
+    background: rgb(11 13 26 / 0.72);
+    padding: 0.5rem 1.25rem;
+    font-weight: 600;
+    color: var(--color-snow);
+    transition:
+      background-color var(--quick) var(--ease-air),
+      color var(--quick) var(--ease-air),
+      transform var(--quick) var(--ease-air);
+  }
+  .action--main {
+    border-color: var(--color-snow);
+    background: var(--color-snow);
+    color: var(--color-night);
+    font-stretch: 125%;
+    font-weight: 700;
+  }
+  .action:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .action:disabled {
+    cursor: default;
+  }
+  @media (hover: hover) {
+    .action:hover:not(:disabled) {
+      background: var(--color-snow);
+      color: var(--color-night);
+    }
+    .action--main:hover:not(:disabled) {
+      background: #fff;
+    }
+  }
+
+  .link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    color: var(--color-frost);
+    text-decoration: underline;
+    text-decoration-color: rgb(195 206 230 / 0.45);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+    transition:
+      color var(--quick) var(--ease-air),
+      text-decoration-color var(--quick) var(--ease-air);
+  }
+  .link:hover {
+    color: #fff;
+    text-decoration-color: currentColor;
+  }
+
+  .key {
+    display: inline-flex;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgb(195 206 230 / 0.6);
+    border-radius: 3px;
+    padding: 0 0.5rem;
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-snow);
+  }
+
+  /* Say it for the device in use. Until the first input, the pointer type is
+     the best guess; ui/device.ts then sets <html data-device>. */
+  [data-for] {
+    display: none;
+  }
+  html[data-device="keyboard"] [data-for="keyboard"],
+  html[data-device="touch"] [data-for="touch"],
+  html[data-device="gamepad"] [data-for="gamepad"] {
+    display: flex;
+  }
+  @media (pointer: fine) {
+    html:not([data-device]) [data-for="keyboard"] {
+      display: flex;
+    }
+  }
+  @media not all and (pointer: fine) {
+    html:not([data-device]) [data-for="touch"] {
+      display: flex;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --quick: 1ms;
+    --standard: 1ms;
+    --slow: 1ms;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-frost: #fff;
+  }
+  .action:not(.action--main) {
+    background: var(--color-night);
+    border-color: #fff;
+  }
+}
+
+@media (forced-colors: active) {
+  .action,
+  .key {
+    border-color: ButtonText;
   }
 }

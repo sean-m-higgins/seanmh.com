@@ -6,15 +6,25 @@ Three.js snowboard halfpipe arcade game. Opt-in only: reached by `/?v=d-3d-game`
 
 ```bash
 npm run dev
-npm run check && npm run build
+npm run check && npm test && npm run build && npm run test:bundle
+npm run test:e2e            # real Chrome; builds and serves its own copy
 npm run preview -- --port 4324
 ```
 
 ## Notes
 
 - `README.md` on this branch is a stale copy of the `content` README. The
-  real design, controls, and scoring are in the `Halfpipe-Game` wiki page and
-  `version-d-3d-game.html`.
+  rules, controls, and scoring are in the `Halfpipe-Game` wiki page;
+  `version-d-3d-game.html` is the original build plan.
+- `src/scripts/game/`: `sim/` is the game (pure, deterministic, 120 Hz),
+  `render/` draws it (three.js WebGPU, falling back to WebGL2), `audio/` is
+  all synthesised, `ui/` is the DOM, `main.ts` joins them.
+- `sim/` physics, scoring, and clock are frozen: replays, ghosts, and the
+  leaderboard depend on them. `test/golden.test.ts` fails if a run changes by a bit.
+- `/#lab` freezes the game and exposes `window.__lab` to put it in an exact
+  state (`#lab&webgl&quality=low`). Both the e2e tests and screenshots use it.
+- `serverAccepts()` in `ui/leaderboard.ts` mirrors `plausibleScore()` in
+  `worker.js` on `main`. Change the two together.
 - Scoring: `trick = (rotation° × grab_bonus + 60) × air_time`,
   `run = Σ tricks × landing_chain`. Changing it changes the leaderboard.
 - The game must stay playable when `/api/score` is unreachable.

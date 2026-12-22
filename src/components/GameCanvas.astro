@@ -1,51 +1,101 @@
 ---
-// The canvas, the WebGL fallback card, and the bootstrap that lazy-loads the
-// game bundle behind the start button (the landing shell stays tiny).
+// The canvas over its still backdrop, the screen for browsers that can't draw
+// it, and the shell that fetches the game (a separate chunk) once the page is
+// idle. The title is readable long before any of it arrives.
+import Backdrop from "./Backdrop.astro";
+import VersionLinks from "./VersionLinks.astro";
 ---
 
-<canvas id="game-canvas" class="fixed inset-0 h-full w-full touch-none select-none"></canvas>
+<Backdrop />
+<canvas id="game-canvas" tabindex="-1" role="application" aria-label="The halfpipe"></canvas>
 
-<div
-  id="screen-fallback"
-  class="fixed inset-0 z-40 hidden items-center justify-center bg-[#0b0d1a] p-6"
->
-  <div class="max-w-md rounded-2xl border border-neutral-800 bg-neutral-950/80 p-8 text-center">
-    <p class="font-mono text-sm uppercase tracking-widest text-neutral-500">no WebGL</p>
-    <h2 class="mt-3 text-2xl font-bold">This version needs a GPU</h2>
-    <p class="mt-3 text-neutral-400">
-      The halfpipe couldn't start on this browser. The rest of the site works everywhere —
-      pick another version:
+<section id="screen-fallback" class="screen" aria-labelledby="fallback-title" inert>
+  <div class="fallback">
+    <h2 id="fallback-title" class="wide text-4xl font-bold" tabindex="-1">The pipe is closed</h2>
+    <p class="mt-4 max-w-[34ch] text-lg">
+      The halfpipe is drawn live in 3D, and this browser couldn’t start it or lost its
+      graphics partway. Reloading often brings it back.
     </p>
-    <div class="mt-6 flex flex-wrap justify-center gap-3">
-      <a href="/?v=a-scroll" class="rounded-full border border-neutral-700 px-4 py-1.5 text-sm hover:border-accent hover:text-accent">∿ Scroll</a>
-      <a href="/?v=b-card" class="rounded-full border border-neutral-700 px-4 py-1.5 text-sm hover:border-accent hover:text-accent">▣ Card</a>
-      <a href="/?v=c-terminal" class="rounded-full border border-neutral-700 px-4 py-1.5 text-sm hover:border-accent hover:text-accent">❯ Terminal</a>
-    </div>
+    <p class="mt-6"><a class="action action--main" href="/?v=d-3d-game">Try again</a></p>
+    <p class="mt-6 text-frost">Everything else on the site works without it.</p>
+    <VersionLinks />
   </div>
-</div>
+</section>
+
+<style>
+  #game-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    user-select: none;
+    opacity: 0;
+    transition: opacity var(--slow) var(--ease-air);
+  }
+  #game-canvas:focus-visible {
+    outline: none; /* the whole window is the game; a ring round it says nothing */
+    box-shadow: none;
+  }
+  :global(html[data-scene="live"]) #game-canvas {
+    opacity: 1;
+  }
+  :global(html[data-screen="fallback"]) #game-canvas {
+    opacity: 0;
+  }
+
+  #screen-fallback {
+    display: flex;
+    overflow-y: auto;
+    background: linear-gradient(to right, rgb(11 13 26 / 0.9), rgb(11 13 26 / 0.8) 36rem, rgb(11 13 26 / 0.2) 72rem);
+  }
+  .fallback {
+    margin: auto auto auto 0;
+    padding: var(--pad-t) var(--pad-r) var(--pad-b) var(--pad-l);
+  }
+</style>
 
 <script>
-  // Lazy-load the game chunk behind the start button. Hovering or focusing
-  // the button warms the import; idle time prefetches it anyway.
-  const btn = document.getElementById("start-btn") as HTMLButtonElement | null;
-  let mod: Promise<typeof import("../scripts/game/main")> | null = null;
-  const load = () => (mod ??= import("../scripts/game/main"));
+  import { watchDevice } from "../scripts/game/ui/device";
+  import { showScreen } from "../scripts/game/ui/screens";
 
-  if (btn) {
-    btn.addEventListener("pointerenter", () => void load(), { once: true });
-    btn.addEventListener("focus", () => void load(), { once: true });
-    btn.addEventListener("click", async () => {
-      btn.disabled = true;
-      btn.setAttribute("aria-busy", "true");
-      try {
-        (await load()).start();
-      } catch {
-        document.getElementById("screen-start")?.classList.add("hidden");
-        const fb = document.getElementById("screen-fallback");
-        fb?.classList.remove("hidden");
-        fb?.classList.add("flex");
-      }
-    });
+  const button = document.getElementById("start-btn") as HTMLButtonElement;
+  const label = document.getElementById("start-label")!;
+  const root = document.documentElement;
+
+  const boot = async () => {
+    const game = await (await import("../scripts/game/main")).boot();
+    root.dataset.scene = "live";
+    return game;
+  };
+
+  watchDevice();
+
+  button.addEventListener("click", async () => {
+    if (button.ariaBusy === "true") return;
+    button.ariaBusy = "true";
+    // Only worth saying if there is a wait
+    const slow = setTimeout(() => (label.textContent = "Grooming the pipe"), 150);
+    try {
+      (await boot()).start();
+    } catch (error) {
+      console.error(error);
+      showScreen("fallback");
+    } finally {
+      clearTimeout(slow);
+      button.ariaBusy = null;
+    }
+  });
+
+  // Nothing is focused on arrival, so the two keys anyone would try work from anywhere
+  addEventListener("keydown", (e) => {
+    const start = e.code === "Enter" || e.code === "Space";
+    if (start && !e.repeat && root.dataset.screen === "title" && document.activeElement === document.body) button.click();
+  });
+
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+  if (!connection?.saveData) {
+    const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 200));
+    idle(() => void boot().catch(() => {})); // pressing the button reports the failure
   }
-  setTimeout(() => void load(), 3000);
 </script>

@@ -1,23 +1,28 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
+import GameLayout from "../layouts/GameLayout.astro";
+import Backdrop from "../components/Backdrop.astro";
+import VersionLinks from "../components/VersionLinks.astro";
 ---
 
-<BaseLayout title="404 — Page Not Found">
-  <div class="flex min-h-screen items-center justify-center px-6">
-    <div class="text-center">
-      <p class="mb-2 font-mono text-sm text-accent">404</p>
-      <h1 class="mb-4 text-3xl font-bold text-neutral-900 dark:text-neutral-100">
-        Page not found
-      </h1>
-      <p class="mb-8 text-neutral-600 dark:text-neutral-400">
-        The page you're looking for doesn't exist or has been moved.
-      </p>
-      <a
-        href="/"
-        class="inline-block rounded-lg bg-accent px-6 py-3 text-sm font-medium text-white transition-all hover:bg-accent-light"
-      >
-        Go Home
-      </a>
-    </div>
-  </div>
-</BaseLayout>
+<GameLayout title="Page not found | Sean Higgins" description="There is no page at this address on seanmh.com.">
+  <Backdrop />
+  <main class="off-piste">
+    <h1 class="wide text-4xl font-bold sm:text-5xl">You’ve gone off the map</h1>
+    <p class="mt-4 max-w-[36ch] text-lg">There’s no page at this address. The halfpipe is back this way.</p>
+    <p class="mt-6"><a class="action action--main" href="/?v=d-3d-game">Back to the pipe</a></p>
+    <div class="mt-4"><VersionLinks /></div>
+  </main>
+</GameLayout>
+
+<style>
+  .off-piste {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow-y: auto;
+    padding: var(--pad-t) var(--pad-r) var(--pad-b) var(--pad-l);
+    background: linear-gradient(to right, rgb(11 13 26 / 0.9), rgb(11 13 26 / 0.8) 36rem, rgb(11 13 26 / 0.2) 72rem);
+  }
+</style>

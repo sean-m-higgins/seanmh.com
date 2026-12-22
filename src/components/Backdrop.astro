@@ -1,0 +1,107 @@
+---
+// The mountain before the 3D arrives, and when it never does: the same pipe
+// profile through a camera like the game's, projected once at build time.
+import { mulberry32 } from "../scripts/game/rng";
+import { LIP_X, LIP_Y, S_LIP, normalAt, surfaceAt } from "../scripts/game/sim/pipe";
+
+const EYE = { y: 7.6, z: 12.5 };
+const PITCH = 0.2; // radians below the horizon
+const SCALE = 1 / Math.tan((58 * Math.PI) / 360);
+const NEAR = 9.5;
+const FAR = -400;
+
+const n = (v: number) => Number(v.toFixed(3));
+
+/** World to screen, in units of half the viewport height. */
+function project(x: number, y: number, z: number): [number, number] {
+  const up = y - EYE.y;
+  const ahead = EYE.z - z;
+  const depth = ahead * Math.cos(PITCH) - up * Math.sin(PITCH);
+  const rise = up * Math.cos(PITCH) + ahead * Math.sin(PITCH);
+  return [(x * SCALE) / depth, (-rise * SCALE) / depth];
+}
+const quad = (a: [number, number], b: [number, number]): string =>
+  [project(...a, NEAR), project(...b, NEAR), project(...b, FAR), project(...a, FAR)]
+    .map(([x, y]) => `${n(x)},${n(y)}`)
+    .join(" ");
+
+const SNOW = [148, 172, 248]; // moonlit
+const STRIPS = 44;
+const strips = Array.from({ length: STRIPS }, (_, i) => {
+  const at = (k: number) => (k / STRIPS) * 2 * S_LIP - S_LIP;
+  const [a, b] = [surfaceAt(at(i)), surfaceAt(at(i + 1))];
+  const { nx, ny } = normalAt(at(i + 0.5));
+  const light = 0.16 + 0.5 * Math.max(0, ny * 0.8 + nx * 0.5) + 0.12 * Math.max(0, -nx);
+  return { points: quad([a.x, a.y], [b.x, b.y]), light };
+});
+const decks = [-1, 1].map((side) => quad([side * LIP_X, LIP_Y], [side * 90, LIP_Y + 1]));
+const copings = [-1, 1].map((side) => quad([side * LIP_X, LIP_Y + 0.06], [side * (LIP_X + 0.16), LIP_Y + 0.06]));
+
+const lamps = [-110, -70, -30, -4].flatMap((z) =>
+  [-1, 1].map((side) => {
+    const [x, y] = project(side * 10.5, LIP_Y + 9, z);
+    const [, foot] = project(side * 10.5, LIP_Y, z);
+    return { x: n(x), y: n(y), foot: n(foot), r: n(4.5 / (EYE.z - z)) };
+  })
+);
+
+const rand = mulberry32(8);
+const stars = Array.from({ length: 90 }, () => ({
+  x: n(rand() * 6 - 3),
+  y: n(-1 + rand() * 0.62),
+  o: n(0.15 + rand() * 0.55),
+}));
+const [, horizon] = project(0, EYE.y, FAR * 100);
+---
+
+<svg class="backdrop" viewBox="-3 -1 6 2" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="bd-sky" x1="0" y1="-1" x2="0" y2={n(horizon)} gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0b0d1a"></stop>
+      <stop offset="1" stop-color="#1c2340"></stop>
+    </linearGradient>
+    <radialGradient id="bd-haze" gradientTransform={`translate(0 ${n(horizon)}) scale(1.5 0.6)`} cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2a3460"></stop>
+      <stop offset="0.35" stop-color="#1c2340" stop-opacity="0.72"></stop>
+      <stop offset="1" stop-color="#1c2340" stop-opacity="0"></stop>
+    </radialGradient>
+    <radialGradient id="bd-lamp">
+      <stop stop-color="#fff6ea"></stop>
+      <stop offset="0.06" stop-color="#ffeedd" stop-opacity="0.7"></stop>
+      <stop offset="0.3" stop-color="#cfd9ff" stop-opacity="0.14"></stop>
+      <stop offset="1" stop-color="#cfd9ff" stop-opacity="0"></stop>
+    </radialGradient>
+  </defs>
+  <rect x="-3" y="-1" width="6" height="2" fill="url(#bd-sky)"></rect>
+  {stars.map((s) => <circle cx={s.x} cy={s.y} r="0.0018" fill="#dfe8f6" opacity={s.o} />)}
+  {decks.map((points) => <polygon points={points} fill="#262f55" />)}
+  {
+    strips.map(({ points, light }) => (
+      <polygon points={points} fill={`rgb(${SNOW.map((c) => Math.round(c * light)).join(" ")})`} />
+    ))
+  }
+  {copings.map((points) => <polygon points={points} fill="#6366f1" />)}
+  <rect x="-3" y="-1" width="6" height="2" fill="url(#bd-haze)"></rect>
+  {
+    lamps.map((l) => (
+      <>
+        <path d={`M${l.x} ${l.y}V${l.foot}`} stroke="#0b0d1a" stroke-width={n(l.r * 0.05)} />
+        <circle cx={l.x} cy={l.y} r={l.r} fill="url(#bd-lamp)" />
+      </>
+    ))
+  }
+</svg>
+
+<style>
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  @media (forced-colors: active) {
+    .backdrop {
+      display: none;
+    }
+  }
+</style>

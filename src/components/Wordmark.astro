@@ -1,0 +1,108 @@
+---
+// HALFPIPE, drawn rather than typeset. The letters are the snow: their tops
+// are sliced by the game's own pipe cross-section, so the word is a halfpipe
+// and its coping runs from lip to lip. Units are the pipe's own metres.
+import { LIP_X, LIP_Y, S_LIP, surfaceAt } from "../scripts/game/sim/pipe";
+
+const LETTER = 2.25; // height of a letter standing on the flat
+const STEM = 0.62;
+const BAR = 0.5; // horizontal strokes, and how thick the walls are at the lip
+const GAP = 0.17;
+const COPING = 0.2; // clearance between the snow and the line above it
+const EDGE = LIP_X + BAR;
+const HEIGHT = LETTER + LIP_Y;
+const MID = LETTER * 0.42;
+
+type Point = [x: number, up: number];
+
+const SAMPLES = 120;
+const surface = Array.from({ length: 2 * SAMPLES + 1 }, (_, i) => surfaceAt((i / SAMPLES - 1) * S_LIP));
+
+/** The snow line pushed `depth` into the wall (negative lifts it off the snow). */
+const line = (depth: number): Point[] =>
+  surface.map((p) => [p.x + p.side * Math.sin(p.phi) * depth, LETTER + p.y - Math.cos(p.phi) * depth]);
+const SNOW = line(0);
+const UNDER = line(BAR);
+
+function heightOn(curve: Point[], x: number): number {
+  const i = curve.findIndex(([px]) => px >= x);
+  if (i <= 0) return HEIGHT;
+  const [ax, ay] = curve[i - 1]!;
+  const [bx, by] = curve[i]!;
+  return ay + ((by - ay) * (x - ax)) / (bx - ax || 1);
+}
+
+/** A stretch of curve, ends included. Beyond the lips it is the flat deck. */
+const along = (curve: Point[], from: number, to: number): Point[] => [
+  [from, heightOn(curve, from)],
+  ...curve.filter(([x]) => x > from && x < to),
+  [to, heightOn(curve, to)],
+];
+
+const n = (v: number) => Number(v.toFixed(3));
+const poly = (pts: Point[]) => `M${pts.map(([x, up]) => `${n(x)} ${n(-up)}`).join("L")}Z`;
+const box = (x: number, w: number, up: number, h: number): string =>
+  poly([[x, up], [x + w, up], [x + w, up + h], [x, up + h]]);
+const snow = (from: number, to: number): Point[] =>
+  to >= EDGE ? [...along(SNOW, from, LIP_X), [LIP_X, HEIGHT], [EDGE, HEIGHT]] : along(SNOW, from, to);
+const stem = (x: number): string => poly([[x, 0], ...snow(x, x + STEM), [x + STEM, 0]]);
+const cap = (from: number, to: number): string => poly([...snow(from, to), ...along(UNDER, from, to).reverse()]);
+
+function A(x: number, w: number): string {
+  const [l, r, mid] = [x + w * 0.3, x + w * 0.7, x + w / 2];
+  const foot = STEM * 1.08;
+  const peak = heightOn(SNOW, mid) - BAR * 1.1;
+  const spread = w / 2 - foot; // half-width of the counter at the baseline
+  const inside = (up: number) => spread * (1 - up / peak);
+  const [low, high] = [LETTER * 0.2, LETTER * 0.2 + BAR * 0.8];
+  return (
+    poly([[x, 0], ...snow(l, r), [x + w, 0]]) +
+    poly([[mid - inside(high), high], [mid, peak], [mid + inside(high), high]]) +
+    poly([[mid - spread, 0], [mid - inside(low), low], [mid + inside(low), low], [mid + spread, 0]])
+  );
+}
+
+function P(x: number, w: number): string {
+  const right = x + w;
+  const low = LETTER * 0.3;
+  const r = 0.55;
+  const bowl =
+    poly([...snow(x, right), [right, low + r]]).slice(0, -1) +
+    `Q${n(right)} ${n(-low)} ${n(right - r)} ${n(-low)}L${n(x + STEM)} ${n(-low)}L${n(x + STEM)} 0L${n(x)} 0Z`;
+  return bowl + poly([...along(UNDER, x + STEM, right - STEM), [right - STEM, low + BAR], [x + STEM, low + BAR]]);
+}
+
+const GLYPHS: Record<string, [width: number, draw: (x: number, w: number) => string]> = {
+  H: [2.6, (x, w) => stem(x) + stem(x + w - STEM) + box(x + STEM, w - 2 * STEM, MID, BAR)],
+  A: [2.4, A],
+  L: [1.74, (x, w) => stem(x) + box(x + STEM, w - STEM, 0, BAR)],
+  F: [1.8, (x, w) => stem(x) + cap(x + STEM, x + w) + box(x + STEM, w - STEM - 0.2, MID, BAR)],
+  P: [2.14, P],
+  I: [STEM, (x) => stem(x)],
+  E: [
+    2.4,
+    (x, w) => stem(x) + cap(x + STEM, x + w) + box(x + STEM, w - STEM - 0.5, MID, BAR) + box(x + STEM, w - STEM, 0, BAR),
+  ],
+};
+
+const word = [..."HALFPIPE"];
+// Whatever width is left over goes to every letter but the I
+const natural = word.reduce((sum, c) => sum + GLYPHS[c]![0], 0) + GAP * (word.length - 1);
+const extra = (2 * EDGE - natural) / (word.length - 1);
+let pen = -EDGE;
+const letters = word.map((c, i) => {
+  const [natural, draw] = GLYPHS[c]!;
+  const width = c === "I" ? natural : natural + extra;
+  const d = draw(pen, i === word.length - 1 ? EDGE - pen : width);
+  pen += width + GAP;
+  return d;
+});
+
+const coping = `M${line(-COPING).map(([x, up]) => `${n(x)} ${n(-up)}`).join("L")}`;
+---
+
+<svg class="wordmark" viewBox={`${-EDGE} ${-HEIGHT} ${2 * EDGE} ${HEIGHT}`} aria-hidden="true">
+  <g class="wordmark-half wordmark-half--left">{letters.slice(0, 4).map((d) => <path d={d} fill-rule="evenodd" />)}</g>
+  <g class="wordmark-half wordmark-half--right">{letters.slice(4).map((d) => <path d={d} fill-rule="evenodd" />)}</g>
+  <path class="wordmark-coping" d={coping} pathLength="1"></path>
+</svg>
