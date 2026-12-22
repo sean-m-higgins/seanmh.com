@@ -1,0 +1,23 @@
+---
+import { printStill, SCREENS, STILL_BOX } from "./still-print.ts";
+
+interface Props {
+  moment: "guard" | "beaten";
+  opponent?: number;
+}
+const { moment, opponent = 0 } = Astro.props;
+---
+
+<svg viewBox={STILL_BOX} aria-hidden="true">
+  <defs>
+    {SCREENS.map(({ id, colour, pitch, angle, radius }) => (
+      <pattern id={id} width={pitch} height={pitch} patternUnits="userSpaceOnUse" patternTransform={`rotate(${angle})`}>
+        <rect width={pitch} height={pitch} fill="#17130f"></rect>
+        <circle cx={pitch / 2} cy={pitch / 2} r={radius} fill={colour}></circle>
+      </pattern>
+    ))}
+  </defs>
+  <path d="M-2000 478H3000V560H-2000z" fill="url(#cream-2)"></path>
+  <path d="M-2000 322H0Q500 336 1000 322H3000M-2000 380H0Q500 394 1000 380H3000M-2000 438H0Q500 448 1000 438H3000" fill="none" stroke="#c9bca6" stroke-width="4" stroke-dasharray="7 3"></path>
+  <g fill="none" stroke-linejoin="round" set:html={printStill(moment, opponent)} />
+</svg>

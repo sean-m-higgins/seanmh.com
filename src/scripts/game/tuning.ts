@@ -46,4 +46,8 @@ export const T = {
   SCORE_BASE: 100,
   CHAIN_STEP: 0.2,
   CHAIN_CAP: 4,
+  // Counters it takes to put an opponent down, and how long the interlude runs
+  // before the next one steps in. The bout clock is stopped throughout.
+  KNOCKDOWN_COUNTERS: 10,
+  KNOCKDOWN_SECONDS: 2.6,
 } as const;

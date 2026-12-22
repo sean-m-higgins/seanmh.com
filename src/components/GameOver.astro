@@ -1,38 +1,212 @@
-<div id="screen-over" class="fixed inset-0 z-30 hidden cursor-pointer flex-col items-center overflow-y-auto bg-[#17130f]/92 px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(4.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm">
-  <div class="my-auto flex w-full max-w-xl flex-col items-center">
-    <p class="font-mono text-xs uppercase tracking-[0.3em] text-[#a99d89]">final bell</p>
-    <p id="over-score" class="mt-2 font-mono text-6xl font-black tabular-nums sm:text-7xl">0</p>
-    <p id="over-delta" class="mt-2 font-mono text-sm text-[#b9ad99]"></p>
+---
+import { woodStyle } from "../scripts/game/wood-type.ts";
 
-    <div class="mt-7 grid grid-cols-3 gap-x-8 text-center sm:gap-x-14">
-      <div><p id="over-counters" class="font-mono text-xl font-bold">0</p><p class="stat-label">counters</p></div>
-      <div><p id="over-hits" class="font-mono text-xl font-bold">0</p><p class="stat-label">hits taken</p></div>
-      <div><p id="over-chain" class="font-mono text-xl font-bold">0</p><p class="stat-label">best chain</p></div>
-    </div>
+const ROWS = [
+  ["over-counters", "Counters landed"],
+  ["over-perfects", "Of them perfect"],
+  ["over-chain", "Longest chain"],
+  ["over-hits", "Times tagged"],
+  ["over-dropped", "Opponents put down"],
+] as const;
+---
 
-    <div id="over-lb" class="mt-7 hidden w-72 cursor-default">
-      <p class="text-center font-mono text-[0.62rem] uppercase tracking-[0.25em] text-[#a99d89]">global top 10</p>
-      <ol id="lb-list" class="mt-2 space-y-0.5 font-mono text-sm text-[#d8ccb8]"></ol>
-      <form id="lb-form" class="mt-3 hidden items-center justify-center gap-2">
-        <label for="lb-initials" class="sr-only">Your initials</label>
-        <input id="lb-initials" maxlength="3" autocomplete="off" spellcheck="false" placeholder="AAA" class="w-20 border-2 border-[#776c5e] bg-[#211c17] px-3 py-2 text-center font-mono uppercase tracking-[0.25em] text-[#f2e8d5] outline-none focus:border-accent" />
-        <button type="submit" class="cursor-pointer border-2 border-accent bg-accent/20 px-4 py-2 font-mono text-sm font-bold text-[#f2e8d5] hover:bg-accent/40">CLAIM SPOT</button>
+<section id="screen-over" class="screen" aria-label="The result">
+  <div class="verdict">
+    <h1 class="aside">Final bell. You scored</h1>
+    <p class="measure"><span id="over-score" class="wood worn">0</span></p>
+    <p id="over-delta"></p>
+    <p id="lb-status" role="status"></p>
+    <div class="corner">
+      <div class="stopped">
+        <p class="aside">Stopped by</p>
+        <p class="measure"><span id="over-foe" class="wood worn"></span></p>
+      </div>
+      <form id="lb-form" hidden>
+        <label for="lb-initials">You made the ten. Sign it.</label>
+        <input id="lb-initials" maxlength="3" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AAA" />
+        <button type="submit" class="block-btn">Sign</button>
       </form>
-      <p id="lb-status" class="mt-2 hidden text-center font-mono text-xs text-[#a99d89]"></p>
-    </div>
-
-    <button id="over-restart" type="button" class="mt-7 cursor-pointer border-2 border-[#f2e8d5] bg-accent px-8 py-3 font-black uppercase tracking-[0.12em] text-[#17130f] shadow-[6px_6px_0_#f2e8d5] transition hover:-translate-y-0.5">Answer the bell</button>
-    <p class="mt-3 font-mono text-xs text-[#a99d89]"><kbd class="border border-[#776c5e] px-1.5">R</kbd> — or tap the backdrop</p>
-
-    <div class="mt-7 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-[#928674]">
-      <a href="/?v=d-3d-game" class="underline decoration-[#655c50] underline-offset-4 hover:text-accent">play the 3D halfpipe</a>
-      <span aria-hidden="true">·</span>
-      <a href="/?v=nexus" class="underline decoration-[#655c50] underline-offset-4 hover:text-accent">back to the nexus</a>
     </div>
   </div>
-</div>
+
+  <div class="again">
+    <button id="over-restart" type="button" class="block-btn measure" aria-describedby="over-delta">
+      <span class="wood worn" style={woodStyle("ANSWER THE BELL", 4.6)}>Answer the bell</span>
+    </button>
+    <button id="poster-btn" type="button" class="block-btn block-btn--line">Print the poster</button>
+    <p id="poster-status" class="aside" role="status"></p>
+  </div>
+
+  <div class="record">
+    <dl>
+      {ROWS.map(([id, label]) => <div><dt>{label}</dt><dd id={id}>0</dd></div>)}
+    </dl>
+    <p id="over-today" class="aside"></p>
+    <div id="over-lb" hidden>
+      <h2>The ten best, anywhere</h2>
+      <ol id="lb-list"></ol>
+    </div>
+  </div>
+
+  <nav class="ways-out" aria-label="Elsewhere on seanmh.com">
+    <a class="text-link" href="/?v=d-3d-game">3D halfpipe</a>
+    <a class="text-link" href="/?v=nexus">the nexus</a>
+  </nav>
+</section>
 
 <style is:global>
-  .stat-label { margin-top: 0.15rem; font-family: var(--font-mono); font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.16em; color: #a99d89; }
-  .over-delta--best { color: #ffd166; text-shadow: 0 0 14px rgb(255 209 102 / 0.45); }
+  :root {
+    --result-side: clamp(18rem, 30vw, 36rem);
+  }
+  body[data-mode="over"] {
+    --art-top: calc(var(--safe-t) + var(--margin));
+    --art-bottom: calc(var(--safe-b) + var(--margin));
+    --art-left: calc(var(--edge-l) + var(--result-side) + var(--gap) * 1.5);
+    --art-right: calc(var(--edge-r) + var(--record-w, 19rem) + var(--gap) * 1.5);
+  }
+  body[data-mode="over"] #stage { inset: var(--art-top) var(--art-right) var(--art-bottom) var(--art-left); }
+  body[data-mode="over"] #game-canvas {
+    clip-path: inset(var(--art-top) var(--art-right) var(--art-bottom) var(--art-left));
+  }
+
+  #screen-over {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    grid-template:
+      "verdict art record" minmax(0, 1fr)
+      "again   art record" auto
+      "again   art ways" auto
+      / var(--result-side) minmax(0, 1fr) var(--record-w, 19rem);
+    column-gap: calc(var(--gap) * 1.5);
+    padding: calc(var(--safe-t) + var(--margin)) var(--edge-r) calc(var(--safe-b) + var(--margin)) var(--edge-l);
+    overflow: hidden auto;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--cream-2);
+  }
+  #screen-over .aside { font-size: 0.8125rem; }
+  #screen-over .wood { display: block; }
+
+  .verdict { grid-area: verdict; display: flex; flex-direction: column; gap: 0.75rem; }
+  #over-score { color: var(--cream); font-size: min(100cqi / var(--em, 1.9), 48vh); }
+  /* The worn mask and the next line stop at the baseline; the comma does not. */
+  #over-score { padding-bottom: 0.14em; }
+  #over-foe { color: var(--red); }
+  #over-delta, #lb-status { color: var(--cream); font-size: 1rem; }
+  /* The answer to signing takes the place of the line above it. */
+  #lb-status:empty, #over-delta:has(+ #lb-status:not(:empty)) { display: none; }
+
+  /* The form for the ten is laid over the winner's name, in room that is always
+     there, so an answer that comes late moves nothing under a thumb. */
+  .corner { display: grid; align-items: end; margin-top: auto; }
+  .corner > * { grid-area: 1 / 1; }
+  .stopped { display: grid; gap: 0.75rem; }
+  .corner:has(#lb-form:not([hidden])) .stopped { visibility: hidden; }
+
+  .again { grid-area: again; display: grid; align-content: start; gap: 0.75rem; padding-top: calc(var(--gap) * 1.5); }
+  #over-restart { padding: 1rem 1.25rem; }
+  #over-restart .wood { font-size: calc((100cqi - 2.5rem) / var(--em)); }
+  #poster-btn { min-height: 3rem; font-size: 1.625rem; }
+
+  .record { grid-area: record; display: grid; align-content: start; gap: 0.9rem; }
+  .record dl { border-top: 4px solid var(--cream); }
+  .record dl div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0.3rem 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--cream) 28%, var(--stock));
+  }
+  .record dd { font: 400 1.875rem/1 var(--font-display); color: var(--cream); }
+  .record h2 { font: 400 1.75rem/1 var(--font-display); text-transform: uppercase; color: var(--cream); }
+
+  #lb-list { margin-top: 0.5rem; }
+  #lb-list li { display: grid; grid-template-columns: 1.75rem 1fr auto; padding: 0.1rem 0.4rem; margin: 0 -0.4rem; color: var(--cream-2); font-variant-numeric: tabular-nums; }
+  #lb-list li[aria-current] { background: var(--cream); color: var(--stock); font-weight: 700; }
+  #lb-form { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; }
+  #lb-form label { grid-column: 1 / -1; color: var(--cream); }
+  #lb-initials {
+    min-width: 0;
+    height: 2.75rem;
+    padding: 0 0.75rem;
+    background: var(--cream);
+    color: var(--stock);
+    font: 700 1.25rem/1 var(--font-mono);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+  }
+  #lb-initials::placeholder { color: color-mix(in srgb, var(--stock) 60%, var(--cream)); }
+  #lb-form .block-btn { padding: 0 1.25rem; font-size: 1.5rem; }
+  #lb-form[aria-busy="true"] { opacity: 0.6; }
+
+  .ways-out { grid-area: ways; display: flex; gap: 1.5rem; padding-top: 0.75rem; font-size: 0.8125rem; }
+
+  /* A tall sheet opens up the ten rather than leaving the foot of the column bare. */
+  @media (min-aspect-ratio: 1) {
+    #lb-list li { padding-block: clamp(0.1rem, (100vh - 40rem) / 22, 0.75rem); }
+  }
+
+  /* No board to show: the record takes the whole column in type to match the score. */
+  @media (min-aspect-ratio: 1) and (min-height: 560px), (max-aspect-ratio: 1) and (min-width: 600px) {
+    .record:has([data-board="offline"]) { grid-template-rows: minmax(0, 1fr) auto; align-content: stretch; }
+    .record:has([data-board="offline"]) dl { display: grid; grid-auto-rows: 1fr; }
+    .record:has([data-board="offline"]) dl div { align-items: end; padding-bottom: 0.75rem; }
+    .record:has([data-board="offline"]) dt { max-width: 9ch; font-size: 1rem; line-height: 1.3; }
+    .record:has([data-board="offline"]) dd { font-size: clamp(3.5rem, 13.5vh, 9rem); line-height: 0.76; }
+  }
+
+  @media (max-width: 1099px) and (min-aspect-ratio: 1) {
+    :root { --result-side: 34vw; --record-w: 15.5rem; }
+  }
+
+  /* Portrait: the picture stays pinned above and the bill scrolls under it. */
+  @media (max-aspect-ratio: 1) {
+    body[data-mode="over"] {
+      --over-art: 27svh;
+      --art-top: calc(var(--safe-t) + 0.75rem);
+      --art-bottom: calc(100% - var(--safe-t) - 0.75rem - var(--over-art));
+      --art-left: var(--edge-l);
+      --art-right: var(--edge-r);
+    }
+    #screen-over {
+      top: calc(var(--safe-t) + 0.75rem + 27svh);
+      grid-template: "verdict" auto "again" auto "record" auto "ways" auto / minmax(0, 1fr);
+      align-content: start;
+      padding-top: 1rem;
+    }
+    #over-score { font-size: min(100cqi / var(--em, 1.9), 22vh); }
+    .verdict { gap: 0.6rem; }
+    .corner { margin-top: 0.25rem; }
+    .stopped { gap: 0.6rem; }
+    .record { padding-top: 1.5rem; }
+  }
+  @media (max-aspect-ratio: 1) and (min-width: 600px) {
+    #screen-over { grid-template: "verdict record" auto "again record" 1fr "ways ways" auto / minmax(0, 1fr) minmax(0, 1fr); }
+    .record { padding-top: 0; }
+  }
+
+  @media (max-width: 1099px), (max-height: 480px) {
+    #over-delta, #lb-status { font-size: 0.875rem; }
+  }
+
+  /* A phone on its side: no room for the picture as well as the result. */
+  @media (min-aspect-ratio: 1) and (max-height: 480px) {
+    body[data-mode="over"] #game-canvas { clip-path: inset(0 0 100% 0); }
+    #screen-over {
+      grid-template: "verdict record" minmax(max-content, 1fr) "again record" auto "ways record" auto / minmax(0, 1fr) minmax(0, 1fr);
+    }
+    #over-score { font-size: min(100cqi / var(--em, 1.9), 26vh); }
+    #over-foe { font-size: 2.5rem; }
+    .verdict { gap: 0.4rem; }
+    .corner { min-height: 4.75rem; }
+    .stopped { gap: 0.4rem; }
+    .again { grid-template-columns: 1fr 1fr; padding-top: 1.1rem; }
+    #over-restart { padding: 0.5rem; }
+    #over-restart .wood, #poster-btn { font-size: 1.625rem; }
+    /* Scrolls in the height the result leaves it, and never adds to it. */
+    .record { height: 0; min-height: 100%; overflow: auto; }
+    .ways-out { padding-top: 0.4rem; }
+  }
 </style>

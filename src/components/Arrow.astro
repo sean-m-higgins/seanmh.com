@@ -1,0 +1,14 @@
+---
+interface Props {
+  to: "left" | "right" | "down";
+}
+const TURN = { left: 0, right: 180, down: -90 } as const;
+---
+
+<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true" style={`rotate:${TURN[Astro.props.to]}deg`}>
+  <path d="M1 12 12 2v6h11v8H12v6z" fill="currentColor"></path>
+</svg>
+
+<style is:global>
+  .arrow { display: block; width: 1.25rem; height: 1.25rem; }
+</style>

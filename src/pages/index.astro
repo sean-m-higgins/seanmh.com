@@ -3,15 +3,20 @@ import GameLayout from "../layouts/GameLayout.astro";
 import GameCanvas from "../components/GameCanvas.astro";
 import Hud from "../components/Hud.astro";
 import StartScreen from "../components/StartScreen.astro";
+import PauseScreen from "../components/PauseScreen.astro";
 import GameOver from "../components/GameOver.astro";
 ---
 
 <GameLayout
-  title="Counter — Sean Higgins"
-  description="A fast 2D boxing game by Sean Higgins. Read the punch, slip or duck, and counter with perfect timing."
+  mode="title"
+  title="Counter, a 2D boxing game by Sean Higgins"
+  description="Read the punch, slip or duck, and counter late. Six opponents, one clock, printed live as a screen-printed fight poster."
 >
-  <GameCanvas />
-  <Hud />
-  <StartScreen />
-  <GameOver />
+  <main>
+    <GameCanvas />
+    <Hud />
+    <StartScreen />
+    <GameOver />
+  </main>
+  <PauseScreen />
 </GameLayout>

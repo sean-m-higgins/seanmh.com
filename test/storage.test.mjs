@@ -59,3 +59,44 @@ test('mute preference persists and storage errors degrade safely', () => {
   assert.doesNotThrow(() => saveMuted(true));
   assert.doesNotThrow(() => saveRun(100));
 });
+
+const KEY = 'seanmh:e-2d-game:counter:v1';
+const EMPTY = { best: 0, dailyBest: 0, runs: [], initials: '' };
+const withoutDate = ({ dailyDate, ...rest }) => rest;
+
+test('a record that is not a record is treated as empty', () => {
+  for (const raw of ['', 'null', '7', '"text"', '[]', '{', '{"best":', 'true']) {
+    installStorage({ [KEY]: raw });
+    assert.deepEqual(withoutDate(load()), EMPTY, raw);
+  }
+});
+
+test('damaged fields are dropped one at a time and the sound ones kept', () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const save = (fields) => installStorage({
+    [KEY]: JSON.stringify({ best: 900, dailyBest: 400, dailyDate: today, runs: [400, 900], initials: 'SMH', ...fields }),
+  });
+  for (const best of [-1, 1e12, 12.5, '900', null, {}, [900]]) {
+    save({ best });
+    const saved = load();
+    assert.equal(saved.best, 0, `best ${JSON.stringify(best)}`);
+    assert.equal(saved.dailyBest, 400);
+    assert.equal(saved.initials, 'SMH');
+  }
+  save({ runs: [1, 'x', -4, null, 2, 3, 4, 5, 6] });
+  assert.deepEqual(load().runs, [1, 2, 3, 4, 5]);
+  save({ runs: 'nope' });
+  assert.deepEqual(load().runs, []);
+  for (const initials of ['<b>', 'TOOLONG', 'smh', 5, null]) {
+    save({ initials });
+    assert.equal(load().initials, '', `initials ${JSON.stringify(initials)}`);
+  }
+  save({ dailyBest: 'NaN', dailyDate: 20261222 });
+  assert.equal(load().dailyBest, 0);
+});
+
+test('a new best can be set on top of a damaged one', () => {
+  installStorage({ [KEY]: '{"best":"oops","runs":{}}' });
+  assert.deepEqual(saveRun(300), { best: 300, prevBest: 0, dailyBest: 300, isNewBest: true });
+  assert.equal(load().best, 300);
+});

@@ -2,22 +2,181 @@
 
 @variant dark (&:is(.dark *));
 
+/* Only the latin files, declared here rather than through the packages' own CSS
+   so GameLayout can preload exactly these two and nothing else is ever fetched. */
+@font-face {
+  font-family: "League Gothic Variable";
+  font-display: swap;
+  font-weight: 400;
+  font-stretch: 75% 100%;
+  src: url("@fontsource-variable/league-gothic/files/league-gothic-latin-wdth-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+}
+/* Stand-ins squeezed to League Gothic's average width and vertical metrics, so
+   the swap changes the letters and not the layout. */
+@font-face {
+  font-family: "League Gothic Fallback";
+  src: local("Impact");
+  size-adjust: 71%;
+  ascent-override: 136%;
+  descent-override: 33%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "League Gothic Fallback Sans";
+  src: local("Arial Narrow Bold"), local("Roboto Condensed Bold"), local("Arial Bold"), local("Roboto Bold");
+  size-adjust: 52%;
+  ascent-override: 186%;
+  descent-override: 45%;
+  line-gap-override: 0%;
+}
+
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --color-accent: #d33e2d;
   --color-accent-light: #f06a55;
+  /* Black stock and three spot inks. Gold means "the opening" and perfect
+     timing, nothing else. The two dim creams are the same ink run thin. */
+  --color-stock: #17130f;
+  --color-cream: #f2e8d5;
+}
+
+:root {
+  /* Also read by the canvas, which letters the ring apron and the cue in it. */
+  --font-display: "League Gothic Variable", "League Gothic Fallback", "League Gothic Fallback Sans", sans-serif;
+
+  --stock: #17130f;
+  --red: #d33e2d;
+  --cream: #f2e8d5;
+  --cream-2: #c9bca6;
+  --cream-3: #a99d89;
+  --gold: #ffd166;
+
+  /* One motion personality: type is stamped, then it stays put. */
+  --stamp: cubic-bezier(0.22, 1, 0.36, 1);
+  --quick: 120ms;
+  --standard: 300ms;
+  --slow: 700ms;
+
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+
+  /* Worn wood: small bald spots where the block took less ink. */
+  --wear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .7' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 -9 0 0 0 7.4'/%3E%3C/filter%3E%3Crect width='512' height='512' filter='url(%23w)'/%3E%3C/svg%3E");
 }
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
-    scroll-padding-top: 5rem;
-  }
+  body { @apply bg-stock text-cream; }
 
-  body { @apply bg-[#17130f] text-[#f2e8d5]; }
+  ::selection { @apply bg-accent text-cream; }
 
-  ::selection {
-    @apply bg-accent text-[#f2e8d5];
+  :focus-visible {
+    outline: 3px solid var(--cream);
+    outline-offset: 3px;
   }
+}
+
+@layer components {
+  /* A line of wood type. The parent is the measure (container-type: inline-size)
+     and woodStyle() supplies --wdth and --em. The line box is trimmed to the
+     cap height, so spacing between lines is real spacing. */
+  .wood {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-stretch: var(--wdth, 100%);
+    font-kerning: none;
+    font-size: calc(100cqi / var(--em));
+    line-height: 0.735;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .worn {
+    -webkit-mask: var(--wear) 0 0 / 512px 512px;
+    mask: var(--wear) 0 0 / 512px 512px;
+    /* Round letters overshoot the caps; without this the mask shaves them flat. */
+    padding-block: 0.02em;
+    margin-block: -0.02em;
+  }
+  .measure { container-type: inline-size; }
+
+  .text-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
+    color: var(--cream-2);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 0.3em;
+    transition: color var(--quick);
+  }
+  .text-link:hover { color: var(--cream); text-decoration-color: currentColor; }
+  .text-link:active { transform: translateY(1px); }
+  @media (pointer: coarse) { .text-link { min-height: 2.75rem; } }
+
+  /* A block of solid ink with the letters left bare. */
+  .block-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    cursor: pointer;
+    background: var(--red);
+    color: var(--stock);
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    line-height: 1;
+    touch-action: manipulation;
+    transition: background-color var(--quick), color var(--quick), transform var(--quick) var(--stamp);
+  }
+  .block-btn:hover { background: var(--cream); }
+  .block-btn:active { transform: scale(0.985); }
+  .block-btn--line {
+    background: var(--stock);
+    color: var(--cream);
+    box-shadow: inset 0 0 0 2px var(--cream-3);
+  }
+  .block-btn--line:hover { color: var(--stock); }
+  .block-btn[aria-busy="true"] { cursor: progress; }
+}
+
+/* Instructions name the controls that are actually in front of the player. This
+   outranks whatever layout the instruction itself uses. */
+@media not ((hover: none) and (pointer: coarse)) { .for-touch { display: none !important; } }
+@media (hover: none) and (pointer: coarse) { .for-keys { display: none !important; } }
+
+/* ---- modes ---------------------------------------------------------------
+   main.ts sets body[data-mode]; which screen is up, and where the picture
+   goes, both follow from it in CSS. */
+
+.screen {
+  transition: opacity var(--standard) var(--stamp), display var(--standard) allow-discrete;
+}
+@starting-style { .screen { opacity: 0; } }
+body:not([data-mode="title"]) #screen-start,
+body:not([data-mode="over"]) #screen-over,
+body:not([data-mode="bout"], [data-mode="paused"]) #hud {
+  display: none;
+  opacity: 0;
+  /* Leaving is quicker than arriving: nothing may linger over the first punch. */
+  transition-duration: var(--quick);
+}
+
+#stage { position: fixed; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --quick: 1ms; --standard: 1ms; --slow: 1ms; }
+}
+@media (forced-colors: active) {
+  .block-btn { border: 2px solid ButtonText; }
+  .worn { -webkit-mask: none; mask: none; }
+  /* The backplate behind forced text would cut into the line above it. */
+  .wood { forced-color-adjust: none; color: CanvasText; }
 }

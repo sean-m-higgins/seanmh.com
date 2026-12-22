@@ -1,114 +1,271 @@
-import { formatMultiplier, type CombatEvent, type GameState } from "./combat";
+import { bellRung, formatMultiplier, type CombatEvent, type GameState } from "./combat.ts";
+import { LANDING } from "./render/fighter-moves.ts";
+import type { Mode } from "./render/world.ts";
+import { opponentAt } from "./roster.ts";
+import { T } from "./tuning.ts";
+import { setLine } from "./wood-type.ts";
 
-const formatScore = (score: number) => Math.round(score).toLocaleString("en-US");
+/** Pressure under this is worth a warning: about four seconds left, early on. */
+const LOW_PRESSURE = 22;
+/** Chain at which the multiplier turns red. */
+const HOT_CHAIN = 5;
+/** Seconds left in the knockdown interlude when the next name goes up, well after the body lands, and comes down. */
+const NEXT_IN = 1.4;
+const NEXT_OUT = 0.22;
+
+export const formatScore = (score: number): string => Math.round(score).toLocaleString("en-US");
+
+type Tag = Extract<CombatEvent, { type: "hit" }>["reason"] | "";
+
+/**
+ * What a first-timer needs to hear right now. Anyone with a score already knows.
+ * `tag` is why they were last hit, until they land one. Waiting for a solid arrow is
+ * only taught after going early: at first the arrow is solid almost from the start.
+ */
+export function hintFor(state: GameState, best: number, touch: boolean, tag: Tag = ""): string {
+  if (best > 0 || state.phase === "knockdown" || state.phase === "over") return "";
+  if (state.counters === 0 && state.phase === "counter") return touch ? "The opening. Tap counter." : "The opening. Hit space.";
+  if (tag === "early") return "Too soon. Go when the arrow turns solid.";
+  if (state.counters === 0) return tag === "late" ? "Sooner. Move while the sign is red." : "Go the way the arrow points.";
+  if (state.perfects === 0 && state.counters < 5) return "Better still: hit as the line burns down to the thick blocks.";
+  if (state.counters < 8) return "The red rule is your clock. Counters wind it back.";
+  return "";
+}
+
+/** How the score sits against the best before it. */
+export function deltaFor(score: number, best: number, prevBest: number): string {
+  if (score <= 0) return "No counters yet. The arrow comes first.";
+  if (prevBest <= 0) return "Your first score, and the one to beat.";
+  if (score > prevBest) return `A new best, by ${formatScore(score - prevBest)}.`;
+  if (score === best) return "Level with your best, to the point.";
+  return `${formatScore(best - score)} short of your best, ${formatScore(best)}.`;
+}
+
+export type Beat = "" | "down" | "next";
+
+/** Which card of the knockdown interlude is up. It follows the fight clock, so pausing holds it. */
+export function beatFor(state: GameState): Beat {
+  if (state.phase !== "knockdown" || state.phaseTime < NEXT_OUT) return "";
+  // Nobody is down until his back is on the canvas.
+  if (state.phaseTime > T.KNOCKDOWN_SECONDS - LANDING) return "";
+  return state.phaseTime > NEXT_IN ? "down" : "next";
+}
+
+interface Call { root: HTMLElement; main: HTMLElement; sub: HTMLElement }
+
+const REASONS = { early: "too soon", wrong: "wrong way", late: "too late" } as const;
+
+const byId = (id: string) => document.getElementById(id)!;
 
 export class Hud {
-  private root = document.getElementById("hud");
-  private score = document.getElementById("hud-score");
-  private chain = document.getElementById("hud-chain");
-  private pressure = document.getElementById("hud-pressure-fill");
-  private pb = document.getElementById("hud-pb");
-  private pbFill = document.getElementById("hud-pb-fill");
-  private hint = document.getElementById("hud-hint");
-  private popups = document.getElementById("hud-popups");
+  private readonly root = byId("hud");
+  private readonly score = byId("hud-score");
+  private readonly chain = byId("hud-chain");
+  private readonly meter = byId("hud-pressure");
+  private readonly meterFill = byId("hud-pressure-fill");
+  private readonly pb = byId("hud-pb");
+  private readonly pbText = byId("hud-pb-text");
+  private readonly pbFill = byId("hud-pb-fill");
+  private readonly foe = byId("hud-foe");
+  private readonly notches = Array.from(byId("hud-notches").children);
+  private readonly hint = byId("hud-hint");
+  private readonly beat = byId("hud-beat");
+  private readonly say = byId("hud-say");
+  private readonly pause = byId("screen-pause") as HTMLDialogElement;
+  private readonly calls = {
+    you: this.makeCall(".calls--you"),
+    them: this.makeCall(".calls--them"),
+  };
+  private readonly touch = window.matchMedia("(hover: none) and (pointer: coarse)");
+  private readonly still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  private introducing = false;
+  private tag: Tag = "";
+  /** The last value written to each readout, so the DOM is only touched on a change. */
+  private readonly shown = new Map<string, string | number | boolean>();
 
-  show(): void {
-    this.root?.classList.remove("hidden");
+  constructor() {
+    // Escape belongs to main.ts, which resumes and then closes this properly.
+    this.pause.addEventListener("cancel", (event) => event.preventDefault());
+  }
+
+  setMode(mode: Mode): void {
+    if (mode === "paused") this.pause.showModal();
+    else this.pause.close();
   }
 
   setMuted(muted: boolean): void {
-    const button = document.getElementById("mute-btn");
-    if (button) {
-      button.textContent = muted ? "MUTED" : "SOUND";
-      button.setAttribute("aria-label", muted ? "Enable sound" : "Mute sound");
-    }
+    byId("mute-btn").setAttribute("aria-pressed", String(!muted));
+    this.pause.dataset.muted = String(muted);
   }
 
   update(state: GameState, best: number): void {
-    if (this.score) this.score.textContent = formatScore(state.score);
-    if (this.chain) {
+    if (this.changed("score", state.score)) this.score.textContent = formatScore(state.score);
+    if (this.changed("chain", state.chain)) {
       this.chain.textContent = `×${formatMultiplier(state.chain)}`;
-      this.chain.classList.toggle("chain-hot", state.chain >= 5);
+      this.chain.dataset.hot = String(state.chain >= HOT_CHAIN);
     }
-    if (this.pressure) {
-      this.pressure.style.width = `${Math.max(0, state.pressure)}%`;
-      this.pressure.classList.toggle("pressure-low", state.pressure < 22);
+    this.updateClock(state.pressure);
+    this.updateBest(state.score, best);
+    if (this.changed("foe", state.opponent)) this.foe.textContent = opponentAt(state.opponent).name;
+    if (this.changed("damage", state.damage)) {
+      this.notches.forEach((notch, index) => notch.classList.toggle("landed", index < state.damage));
     }
-    if (this.pb && this.pbFill) {
-      this.pb.classList.toggle("hidden", best <= 0);
-      this.pb.classList.toggle("pb-passed", best > 0 && state.score > best);
-      this.pbFill.style.width = `${best > 0 ? Math.min(100, (state.score / best) * 100) : 0}%`;
+    const hint = hintFor(state, best, this.touch.matches, this.tag);
+    if (this.changed("hint", hint)) {
+      this.hint.textContent = hint;
+      this.hint.hidden = !hint;
     }
-    if (this.hint) {
-      const copy = state.attacks <= 2
-        ? "wait for the ring to close · match the arrow"
-        : state.counters === 0
-          ? "now COUNTER while the opening is live"
-          : state.chain < 3
-            ? "late counters land PERFECT"
-            : "";
-      this.hint.textContent = copy;
-      this.hint.classList.toggle("hidden", !copy);
+    if (bellRung(state)) this.introducing = false;
+    else this.tag = "";
+    const beat = this.introducing ? "next" : beatFor(state);
+    if (this.changed("beat", beat)) {
+      if (beat) this.beat.dataset.beat = beat;
+      else delete this.beat.dataset.beat;
     }
   }
 
-  event(event: CombatEvent): void {
-    if (!this.popups) return;
+  event(event: CombatEvent, state: GameState): void {
     if (event.type === "counter") {
-      this.popup(`+${formatScore(event.points)}`, event.quality === "perfect" ? "PERFECT COUNTER" : "COUNTER", event.quality);
-      this.chain?.classList.remove("pop");
-      void this.chain?.offsetWidth;
-      this.chain?.classList.add("pop");
+      this.tag = "";
+      const points = `+${formatScore(event.points)}`;
+      if (event.quality === "perfect") this.call("them", "perfect", "Perfect", points);
+      else this.call("them", "counter", points, "");
+      if (!this.still.matches) this.chain.animate({ scale: [1.35, 1] }, { duration: 200, easing: "ease-out" });
     } else if (event.type === "hit") {
-      this.popup("TAGGED", event.reason === "early" ? "moved too soon" : event.reason === "wrong" ? "wrong way" : "too late", "hit");
+      this.tag = event.reason;
+      this.call("you", "hit", "Tagged", REASONS[event.reason]);
     } else if (event.type === "miss") {
-      this.popup(event.reason === "whiff" ? "WHIFF" : "OPENING LOST", "chain broken", "miss");
+      this.call("you", "miss", event.reason === "whiff" ? "Whiff" : "Too slow", event.reason === "whiff" ? "nothing open" : "opening gone");
+    } else if (event.type === "knockdown") {
+      this.announceNext(event.opponent);
+    } else if (event.type === "entrance") {
+      this.foe.animate({ opacity: [0, 1] }, { duration: 300 });
+    } else if (event.type === "over") {
+      this.say.textContent = `Final bell. ${formatScore(state.score)}.`;
     }
   }
 
-  showOver(args: { state: GameState; best: number; prevBest: number; isNewBest: boolean }): void {
-    const { state, best, prevBest, isNewBest } = args;
-    const over = document.getElementById("screen-over");
-    const score = document.getElementById("over-score");
-    const delta = document.getElementById("over-delta");
-    if (score) score.textContent = formatScore(state.score);
-    document.getElementById("over-counters")!.textContent = String(state.counters);
-    document.getElementById("over-hits")!.textContent = String(state.hits);
-    document.getElementById("over-chain")!.textContent = String(state.maxChain);
-    if (delta) {
-      delta.classList.toggle("over-delta--best", isNewBest);
-      delta.textContent = isNewBest
-        ? prevBest > 0 ? `new best · +${formatScore(state.score - prevBest)}` : "your first score is on the card"
-        : `best ${formatScore(best)} · ${formatScore(best - state.score)} short`;
-    }
-    over?.classList.remove("hidden");
-    over?.classList.add("flex");
-  }
-
-  hideOver(): void {
-    const over = document.getElementById("screen-over");
-    over?.classList.add("hidden");
-    over?.classList.remove("flex");
+  showOver(result: { state: GameState; best: number; prevBest: number; isNewBest: boolean; dailyBest: number }): void {
+    const { state, best, prevBest, dailyBest } = result;
+    // A one-digit score set to the full measure would be taller than the bill.
+    this.setWood("over-score", formatScore(state.score), 1.9, 1.5);
+    this.setWood("over-foe", opponentAt(state.opponent).name, 3.08);
+    byId("over-delta").textContent = deltaFor(state.score, best, prevBest);
+    this.billBest(best);
+    byId("over-today").textContent = dailyBest > state.score ? `Today's best is ${formatScore(dailyBest)}.` : "";
+    const rows = {
+      "over-counters": state.counters,
+      "over-perfects": state.perfects,
+      "over-chain": state.maxChain,
+      "over-hits": state.hits,
+      "over-dropped": state.opponent,
+    };
+    for (const [id, value] of Object.entries(rows)) byId(id).textContent = String(value);
+    byId("screen-over").scrollTop = 0;
   }
 
   showFallback(): void {
-    document.getElementById("screen-start")?.classList.add("hidden");
-    const fallback = document.getElementById("screen-fallback");
-    fallback?.classList.remove("hidden");
-    fallback?.classList.add("flex");
+    byId("screen-fallback").hidden = false;
   }
 
-  private popup(main: string, sub: string, kind: string): void {
-    const element = document.createElement("div");
-    element.className = `popup popup--${kind}`;
-    const mainLine = document.createElement("div");
-    mainLine.className = "popup-main";
-    mainLine.textContent = main;
-    const subLine = document.createElement("div");
-    subLine.className = "popup-sub";
-    subLine.textContent = sub;
-    element.append(mainLine, subLine);
-    this.popups?.appendChild(element);
-    window.setTimeout(() => element.remove(), 900);
+  private changed(key: string, value: string | number | boolean): boolean {
+    if (this.shown.get(key) === value) return false;
+    this.shown.set(key, value);
+    return true;
+  }
+
+  private updateClock(pressure: number): void {
+    // Finer than a pixel on any screen, and it skips most frames.
+    const width = Math.round(pressure * 20) / 2000;
+    if (this.changed("clock", width)) this.meterFill.style.transform = `scaleX(${width})`;
+    // Coarse steps for assistive tech; it is a glance, not a stopwatch.
+    const step = Math.ceil(pressure / 10) * 10;
+    if (this.changed("meter", step)) this.meter.setAttribute("aria-valuenow", String(step));
+    const low = pressure < LOW_PRESSURE;
+    if (this.changed("low", low)) this.root.dataset.low = String(low);
+  }
+
+  private updateBest(score: number, best: number): void {
+    if (this.changed("best", best)) {
+      this.pb.hidden = best <= 0;
+      this.billBest(best);
+    }
+    if (best <= 0) return;
+    const passed = score > best;
+    if (this.changed("best-text", passed ? -1 : best)) {
+      this.pbText.textContent = passed ? "a new best" : `best ${formatScore(best)}`;
+    }
+    const share = Math.round(Math.min(1, score / best) * 1000) / 1000;
+    if (this.changed("best-share", share)) this.pbFill.style.transform = `scaleX(${share})`;
+  }
+
+  /** Keeps the line on the title true for whoever goes back to it. */
+  private billBest(best: number): void {
+    const line = byId("start-best");
+    line.textContent = `Your best is ${formatScore(best)}.`;
+    line.hidden = best <= 0;
+  }
+
+  /** Puts up the first opponent's card while the house waits for the bell, with a first-timer's first lesson on it. */
+  introduce(state: GameState, best: number): void {
+    const { name, line } = opponentAt(state.opponent);
+    const hint = hintFor(state, best, this.touch.matches);
+    this.setWood("beat-name", name, 4.2);
+    byId("beat-line").textContent = hint || line;
+    this.say.textContent = `First up, ${name}. ${hint}`;
+    this.introducing = true;
+  }
+
+  private announceNext(downed: number): void {
+    // The fall is the picture now; nothing is left hanging over it.
+    this.clearCall("you");
+    this.clearCall("them");
+    const { name } = opponentAt(downed);
+    const next = opponentAt(downed + 1);
+    this.setWood("beat-down", `${name} is down`, 6);
+    this.setWood("beat-name", next.name, 4.2);
+    byId("beat-line").textContent = next.line;
+    this.say.textContent = `${name} is down. Next, ${next.name}.`;
+  }
+
+  private setWood(id: string, text: string, em: number, shortest = 0): void {
+    const element = byId(id);
+    const line = setLine(text.toUpperCase(), em);
+    element.textContent = text;
+    element.style.setProperty("--em", String(Math.max(line.em, shortest)));
+    element.style.setProperty("--wdth", `${line.width}%`);
+  }
+
+  private makeCall(selector: string): Call {
+    const root = document.createElement("p");
+    const main = document.createElement("b");
+    const sub = document.createElement("small");
+    root.className = "call";
+    root.append(main, sub);
+    document.querySelector(selector)!.append(root);
+    return { root, main, sub };
+  }
+
+  private clearCall(side: "you" | "them"): void {
+    this.calls[side].root.getAnimations().forEach((animation) => animation.cancel());
+  }
+
+  /** Stamps a word on one side of the ring, over whatever was there. */
+  private call(side: "you" | "them", kind: string, main: string, sub: string): void {
+    const call = this.calls[side];
+    this.clearCall(side);
+    call.root.dataset.kind = kind;
+    call.main.textContent = main;
+    call.sub.textContent = sub;
+    call.root.animate(
+      this.still.matches
+        ? { opacity: [1, 1, 0], offset: [0, 0.8, 1] }
+        : {
+          opacity: [0, 1, 1, 0],
+          transform: ["scale(1.4)", "scale(1)", "scale(1)", "translateY(-0.35em)"],
+          offset: [0, 0.12, 0.72, 1],
+        },
+      { duration: 750, easing: "ease-out" },
+    );
   }
 }

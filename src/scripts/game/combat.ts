@@ -3,7 +3,7 @@ import { T } from "./tuning.ts";
 export type AttackKind = "left-straight" | "right-straight" | "hook";
 export type Defense = "left" | "right" | "duck";
 export type Action = Defense | "counter";
-export type CombatPhase = "telegraph" | "counter" | "recover" | "over";
+export type CombatPhase = "telegraph" | "counter" | "recover" | "knockdown" | "over";
 
 export interface Attack {
   kind: AttackKind;
@@ -28,6 +28,10 @@ export interface GameState {
   time: number;
   flurryLeft: number;
   lastAttack: AttackKind | null;
+  /** How many opponents have been put down so far; also the index of the current one. */
+  opponent: number;
+  /** Counters landed on the current opponent. */
+  damage: number;
 }
 
 export type CombatEvent =
@@ -36,6 +40,8 @@ export type CombatEvent =
   | { type: "counter"; quality: "clean" | "perfect"; points: number }
   | { type: "hit"; reason: "wrong" | "early" | "late" }
   | { type: "miss"; reason: "whiff" | "opening" }
+  | { type: "knockdown"; opponent: number }
+  | { type: "entrance"; opponent: number }
   | { type: "over" };
 
 const ATTACKS: readonly Attack[] = [
@@ -82,11 +88,14 @@ function telegraphDuration(heat: number): number {
  * the warmup a floor holds it open across almost the whole telegraph, so
  * reacting quickly to a correct read cannot be punished as an early press.
  */
-function defenseWindow(state: GameState): number {
+export function defenseWindow(state: GameState): number {
   const base = mix(T.DEFENSE_WINDOW_SLOW, T.DEFENSE_WINDOW_FAST, easedHeat(state));
   const floor = state.phaseDuration * mix(T.WARMUP_WINDOW_FRACTION, 0, warmProgress(state));
   return Math.max(base, floor);
 }
+
+/** False from the moment a bout is set up until its first step: the fighters are only facing off. */
+export const bellRung = (state: GameState): boolean => state.time > 0;
 
 export function defenseIsOpen(state: GameState): boolean {
   return state.phase === "telegraph" && state.phaseTime <= defenseWindow(state);
@@ -127,6 +136,8 @@ export function newBout(rand: () => number): GameState {
     time: 0,
     flurryLeft: 0,
     lastAttack: initial.kind,
+    opponent: 0,
+    damage: 0,
   };
 }
 
@@ -170,6 +181,14 @@ function resolveCounter(state: GameState, events: CombatEvent[]): void {
   state.phaseDuration = state.flurryLeft > 0 ? T.RECOVER_FLURRY : T.RECOVER_NORMAL;
   state.phaseTime = state.phaseDuration;
   events.push({ type: "counter", quality, points });
+  state.damage++;
+  if (state.damage >= T.KNOCKDOWN_COUNTERS) {
+    state.flurryLeft = 0;
+    state.phase = "knockdown";
+    state.phaseDuration = T.KNOCKDOWN_SECONDS;
+    state.phaseTime = state.phaseDuration;
+    events.push({ type: "knockdown", opponent: state.opponent });
+  }
 }
 
 function scheduleNext(state: GameState, rand: () => number, events: CombatEvent[]): void {
@@ -184,19 +203,35 @@ function scheduleNext(state: GameState, rand: () => number, events: CombatEvent[
   events.push(beginAttack(state, rand, flurry));
 }
 
+/**
+ * The interlude after a knockdown. The bout clock and the pressure drain both
+ * stop, and input is ignored, so it is worth no points and costs none: scores
+ * stay comparable with bouts recorded before knockdowns existed.
+ */
+function stepKnockdown(state: GameState, dt: number, rand: () => number): CombatEvent[] {
+  state.phaseTime -= dt;
+  if (state.phaseTime > 0) return [];
+  state.opponent++;
+  state.damage = 0;
+  const events: CombatEvent[] = [{ type: "entrance", opponent: state.opponent }];
+  scheduleNext(state, rand, events);
+  return events;
+}
+
 /** Advances the pure combat state by one fixed simulation step. */
 export function stepCombat(state: GameState, dt: number, actions: Action[], rand: () => number): CombatEvent[] {
   if (state.phase === "over") return [];
+  if (state.phase === "knockdown") return stepKnockdown(state, dt, rand);
   const events: CombatEvent[] = [];
-  state.time += dt;
-  const drain = T.PRESSURE_DRAIN + easedHeat(state) * T.PRESSURE_DRAIN_HEAT
-    + Math.min(T.PRESSURE_DRAIN_TIME_MAX, state.time * T.PRESSURE_DRAIN_TIME);
-  state.pressure = Math.max(0, state.pressure - drain * dt);
 
+  // Input is judged before the clock moves, against the state that was on
+  // screen when the key went down.
   for (const action of actions) {
     if (action === "counter") {
       if (state.phase === "counter") resolveCounter(state, events);
       else miss(state, "whiff", events);
+      // That counter put them down; anything queued behind it is dropped.
+      if (state.damage >= T.KNOCKDOWN_COUNTERS) return events;
       continue;
     }
     if (state.phase !== "telegraph") continue;
@@ -211,6 +246,11 @@ export function stepCombat(state: GameState, dt: number, actions: Action[], rand
       events.push({ type: "dodge", defense: action });
     }
   }
+
+  state.time += dt;
+  const drain = T.PRESSURE_DRAIN + easedHeat(state) * T.PRESSURE_DRAIN_HEAT
+    + Math.min(T.PRESSURE_DRAIN_TIME_MAX, state.time * T.PRESSURE_DRAIN_TIME);
+  state.pressure = Math.max(0, state.pressure - drain * dt);
 
   state.phaseTime -= dt;
   if (state.phaseTime <= 0) {

@@ -7,6 +7,7 @@ Counter, a 2D boxing game: read the punch, slip or duck, then counter. Opt-in at
 ```bash
 npm test               # node --experimental-strip-types, test/*.test.mjs
 npm run check && npm run build
+npm run test:e2e       # Playwright in installed Chrome, production build, port 4410
 npm run preview -- --port 4326
 ```
 
@@ -14,8 +15,18 @@ npm run preview -- --port 4326
 
 - All balance lives in `src/scripts/game/tuning.ts`. The first 30s ease in on
   elapsed time only, so scores stay comparable; there is no difficulty setting.
-- Controls: arrows or A/S/D, Space/J counter, R restart, M sound, plus four
-  touch controls. Keep every input path working.
+- Controls: arrows or A/S/D, Space/J counter, P/Esc pause, R restart, M sound,
+  four touch buttons, swipe and tap on the canvas, gamepad. Keep every input
+  path working.
+- The look is a screen print in three inks (`render/inks.ts`). Gold means the
+  opening and perfect timing, nothing else. No large rotating patterns, no strobing.
+- `body[data-mode]` picks the screen, CSS places `#stage`, the canvas fits into
+  it. Hit-stop and slow motion live in `loop.ts` and never touch bout time.
+- Every bout must pass the Worker's `plausibleBoxingScore()`; `test/bot.test.mjs`
+  checks it over hundreds of bouts.
+- Astro is pinned at 7.4.1: newer releases need Node 22.23.4. It needs Node ≥ 22.22, and `.nvmrc` is what Cloudflare Pages builds with.
+- Game files import each other with explicit `.ts` extensions, so `npm test` can
+  load them with type stripping. No enums or parameter properties.
 - The leaderboard hides itself when the Worker or KV is unavailable; local
   personal and daily bests always work.
 

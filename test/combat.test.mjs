@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { defenseIsOpen, easedHeat, newBout, stepCombat } from '../src/scripts/game/combat.ts';
+import { defenseIsOpen, defenseWindow, easedHeat, newBout, stepCombat } from '../src/scripts/game/combat.ts';
 import { mulberry32 } from '../src/scripts/game/rng.ts';
 import { T } from '../src/scripts/game/tuning.ts';
 
@@ -185,4 +185,64 @@ test('the pressure clock ends the bout even for a flawless counter-puncher', () 
   // The Worker rejects submitted runs longer than 300s as implausible, so the
   // clock has to expire comfortably inside that ceiling.
   assert.ok(state.time < 300, `bout ran ${state.time.toFixed(1)}s, past the 300s leaderboard ceiling`);
+});
+
+/** One counter away from putting the first opponent down, with the opening live. */
+function onTheBrink() {
+  const state = newBout(fixedRandom);
+  state.damage = T.KNOCKDOWN_COUNTERS - 1;
+  advanceUntil(state, () => defenseIsOpen(state));
+  stepCombat(state, DT, ['right'], fixedRandom);
+  return state;
+}
+
+test('the tenth counter is a knockdown, and input queued behind it is dropped', () => {
+  const state = onTheBrink();
+  const events = stepCombat(state, DT, ['counter', 'counter', 'left'], fixedRandom);
+  assert.deepEqual(events.map((event) => event.type), ['counter', 'knockdown']);
+  assert.equal(events[1].opponent, 0);
+  assert.equal(state.phase, 'knockdown');
+  assert.equal(state.chain, 1, 'a dropped input must not break the chain');
+});
+
+test('nothing can be gained or lost while an opponent is down', () => {
+  const state = onTheBrink();
+  stepCombat(state, DT, ['counter'], fixedRandom);
+  const { time, pressure, score, chain, hits } = state;
+  for (let i = 0; i < 60; i++) stepCombat(state, DT, ['counter', 'left', 'duck'], fixedRandom);
+  assert.equal(state.phase, 'knockdown');
+  assert.deepEqual({ time: state.time, pressure: state.pressure, score: state.score, chain: state.chain, hits: state.hits },
+    { time, pressure, score, chain, hits });
+});
+
+test('the next opponent enters after the interlude, fresh and swinging', () => {
+  const state = onTheBrink();
+  stepCombat(state, DT, ['counter'], fixedRandom);
+  let elapsed = 0;
+  let events = [];
+  while (state.phase === 'knockdown') {
+    events = stepCombat(state, DT, [], fixedRandom);
+    elapsed += DT;
+  }
+  assert.ok(Math.abs(elapsed - T.KNOCKDOWN_SECONDS) <= 2 * DT, `interlude ran ${elapsed}s`);
+  assert.deepEqual(events.map((event) => event.type), ['entrance', 'attack']);
+  assert.equal(events[0].opponent, 1);
+  assert.equal(state.opponent, 1);
+  assert.equal(state.damage, 0);
+  assert.equal(state.phase, 'telegraph');
+});
+
+test('an input is judged against the picture that was on screen, not the next one', () => {
+  const state = newBout(fixedRandom);
+  stepCombat(state, DT, [], fixedRandom);
+  // One step from the punch landing: a correct slip on this frame still counts.
+  state.phaseTime = DT / 2;
+  assert.equal(stepCombat(state, DT, ['right'], fixedRandom)[0].type, 'dodge');
+});
+
+test('at the bell almost any correct read is in time, however quick', () => {
+  const state = newBout(fixedRandom);
+  assert.ok(defenseWindow(state) >= state.phaseDuration * 0.9);
+  state.time = T.WARMUP_SECONDS;
+  assert.ok(Math.abs(defenseWindow(state) - T.DEFENSE_WINDOW_SLOW) < 1e-9, 'and the help is gone after the warmup');
 });

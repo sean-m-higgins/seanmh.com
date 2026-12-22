@@ -1,7 +1,7 @@
-import { getInitials, setInitials } from "./storage";
+import { getInitials, setInitials } from "./storage.ts";
 
-export interface LeaderboardEntry { i: string; s: number }
-export interface RunSummary { dur: number; counters: number; maxChain: number; hits: number }
+interface LeaderboardEntry { i: string; s: number }
+interface RunSummary { dur: number; counters: number; maxChain: number; hits: number }
 
 const TIMEOUT_MS = 4000;
 
@@ -21,21 +21,21 @@ async function api(init?: RequestInit): Promise<{ top: LeaderboardEntry[]; rank?
   }
 }
 
-function render(list: HTMLElement, top: LeaderboardEntry[], highlightRank: number | null): void {
-  list.textContent = "";
-  top.forEach((entry, index) => {
+function render(list: HTMLElement, top: LeaderboardEntry[], ownRank: number | null): void {
+  list.replaceChildren(...top.map((entry, index) => {
     const row = document.createElement("li");
-    row.className = "flex items-baseline justify-between gap-4 px-2 py-0.5" + (highlightRank === index + 1 ? " bg-accent/25 text-[#ffd166]" : "");
-    const left = document.createElement("span");
-    left.className = "whitespace-pre";
-    left.textContent = `${String(index + 1).padStart(2, " ")}  ${entry.i.padEnd(3, " ")}`;
-    const right = document.createElement("span");
-    right.className = "tabular-nums";
-    right.textContent = entry.s.toLocaleString("en-US");
-    row.append(left, right);
-    list.appendChild(row);
-  });
+    if (ownRank === index + 1) row.setAttribute("aria-current", "true");
+    row.append(...[String(index + 1), entry.i, entry.s.toLocaleString("en-US")].map((text) => {
+      const cell = document.createElement("span");
+      cell.textContent = text;
+      return cell;
+    }));
+    return row;
+  }));
 }
+
+/** Counts showings, so an answer meant for an earlier card never lands on this one. */
+let showing = 0;
 
 export async function showLeaderboard(score: number, run: RunSummary): Promise<void> {
   const panel = document.getElementById("over-lb");
@@ -45,48 +45,51 @@ export async function showLeaderboard(score: number, run: RunSummary): Promise<v
   const status = document.getElementById("lb-status");
   if (!panel || !list || !form || !input || !status) return;
 
-  panel.classList.add("hidden");
-  form.classList.add("hidden");
-  form.classList.remove("flex");
-  status.classList.add("hidden");
+  const current = ++showing;
+  panel.hidden = true;
+  // The result is laid out differently when there is no board to leave room for.
+  panel.dataset.board = "waiting";
+  form.hidden = true;
+  status.textContent = "";
   const response = await api();
+  if (current !== showing) return;
+  panel.dataset.board = response ? "open" : "offline";
   if (!response) return;
   render(list, response.top, null);
-  panel.classList.remove("hidden");
+  panel.hidden = false;
 
   const makesCut = response.top.length < 10 || score > (response.top.at(-1)?.s ?? 0);
   if (!makesCut || score < 1 || run.counters < 1 || run.dur < 5) return;
   input.value = getInitials();
-  form.classList.remove("hidden");
-  form.classList.add("flex");
+  form.hidden = false;
 
-  let submitted = false;
+  let sending = false;
   form.onsubmit = async (event) => {
     event.preventDefault();
-    if (submitted) return;
+    if (sending) return;
     const initials = input.value.trim().toUpperCase();
-    if (!/^[A-Z0-9]{1,3}$/.test(initials)) { input.focus(); return; }
-    submitted = true;
+    if (!/^[A-Z0-9]{1,3}$/.test(initials)) {
+      status.textContent = "Up to three letters or numbers.";
+      input.focus();
+      return;
+    }
+    sending = true;
+    form.setAttribute("aria-busy", "true");
     setInitials(initials);
     const result = await api({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ initials, score, run }),
     });
-    form.classList.add("hidden");
-    form.classList.remove("flex");
-    status.classList.remove("hidden");
-    if (result?.rank) {
-      render(list, result.top, result.rank);
-      status.textContent = `you are #${result.rank} · hold your ground`;
-    } else if (result) {
-      render(list, result.top, null);
-      status.textContent = "just missed the card · answer the bell again";
-    } else {
-      submitted = false;
-      form.classList.remove("hidden");
-      form.classList.add("flex");
-      status.textContent = "the judges are offline · try again";
+    form.removeAttribute("aria-busy");
+    if (current !== showing) return;
+    if (!result) {
+      sending = false;
+      status.textContent = "Couldn't reach the judges. Try again.";
+      return;
     }
+    form.hidden = true;
+    render(list, result.top, result.rank ?? null);
+    status.textContent = result.rank ? `Signed. You are number ${result.rank}.` : "Somebody beat you to it. Go again.";
   };
 }

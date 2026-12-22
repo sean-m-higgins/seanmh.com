@@ -1,62 +1,325 @@
-<div id="hud" class="pointer-events-none fixed inset-0 z-10 hidden">
-  <div class="absolute left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,env(safe-area-inset-top))] sm:left-[max(1.5rem,env(safe-area-inset-left))] sm:top-[max(1.25rem,env(safe-area-inset-top))]">
-    <p class="hud-label">score</p>
-    <div class="flex items-baseline gap-3">
-      <span id="hud-score" class="font-mono text-3xl font-bold tabular-nums sm:text-4xl">0</span>
-      <span id="hud-chain" class="border border-[#776c5e] bg-[#17130f]/75 px-2 py-0.5 font-mono text-xs text-[#c9bca6] sm:text-sm">×1.0</span>
+---
+import Arrow from "./Arrow.astro";
+import { ROSTER } from "../scripts/game/roster.ts";
+import { T } from "../scripts/game/tuning.ts";
+---
+
+<div id="hud" class="screen">
+  <h1 class="sr-only">The bout</h1>
+  <div class="masthead">
+    <p class="tally">
+      <span class="sr-only">Score </span><span id="hud-score">0</span>
+      <span id="hud-chain" data-hot="false">×1.0</span>
+    </p>
+    <div id="hud-pb" hidden>
+      <p id="hud-pb-text"></p>
+      <div class="pb-rule"><i id="hud-pb-fill"></i></div>
+    </div>
+    <p id="hud-low" aria-hidden="true">Hang on</p>
+    <div class="foe">
+      <p id="hud-foe">{ROSTER[0].name}</p>
+      <div id="hud-notches" aria-hidden="true">{Array.from({ length: T.KNOCKDOWN_COUNTERS }, () => <i />)}</div>
+    </div>
+    <div class="house">
+      <button id="mute-btn" type="button" aria-label="Sound" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <path d="M2 8h5l6-6v20l-6-6H2z"></path>
+          <path class="sound-on" d="M16 6.5v2.8a3.4 3.4 0 0 1 0 5.4v2.8a6 6 0 0 0 0-11z"></path>
+          <path class="sound-off" d="m15.2 8.6 1.7-1.7 2.6 2.6 2.6-2.6 1.7 1.7-2.6 2.6 2.6 2.6-1.7 1.7-2.6-2.6-2.6 2.6-1.7-1.7 2.6-2.6z"></path>
+        </svg>
+      </button>
+      <button id="pause-btn" type="button" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5 3h5v18H5zM14 3h5v18h-5z"></path></svg>
+      </button>
     </div>
   </div>
 
-  <div class="absolute right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] flex items-start gap-3 text-right sm:right-[max(1.5rem,env(safe-area-inset-right))] sm:top-[max(1.25rem,env(safe-area-inset-top))]">
-    <div>
-      <p class="hud-label">pressure</p>
-      <div class="mt-2 h-3 w-28 border border-[#776c5e] bg-[#17130f]/80 sm:w-44">
-        <div id="hud-pressure-fill" class="h-full w-[65%] bg-accent"></div>
-      </div>
-    </div>
-    <button id="mute-btn" type="button" class="pointer-events-auto mt-1 cursor-pointer border border-[#776c5e] bg-[#17130f]/75 px-2 py-1 font-mono text-xs text-[#c9bca6] hover:border-accent hover:text-accent" aria-label="Mute sound">SOUND</button>
+  <div id="hud-pressure" role="meter" aria-label="Pressure" aria-valuemin="0" aria-valuemax="100" aria-valuenow="65">
+    <i id="hud-pressure-fill"></i>
   </div>
 
-  <div id="hud-pb" class="absolute left-1/2 top-[max(1.25rem,env(safe-area-inset-top))] hidden w-32 -translate-x-1/2 sm:w-56">
-    <div class="h-1 overflow-hidden bg-[#51493e]">
-      <div id="hud-pb-fill" class="h-full w-0 bg-[#f2e8d5]"></div>
-    </div>
-    <p class="mt-1 text-center font-mono text-[0.58rem] uppercase tracking-[0.2em] text-[#a99d89]">personal best</p>
+  <div class="ringside">
+    <div class="calls calls--you" aria-hidden="true"></div>
+    <div class="calls calls--them" aria-hidden="true"></div>
+  </div>
+  <p id="hud-hint" hidden></p>
+
+  <div id="hud-beat" aria-hidden="true">
+    <p class="snipe snipe--down"><b id="beat-down"></b></p>
+    <p class="snipe snipe--next"><b id="beat-name"></b><span id="beat-line"></span></p>
   </div>
 
-  <div id="hud-popups" class="absolute left-1/2 top-[24%] flex -translate-x-1/2 flex-col items-center gap-2" aria-live="polite"></div>
-  <p id="hud-hint" class="absolute left-1/2 top-[69%] hidden w-max max-w-[90vw] -translate-x-1/2 bg-[#17130f]/75 px-3 py-1.5 text-center font-mono text-xs text-[#d8ccb8] sm:text-sm"></p>
-
-  <div id="touch-controls" class="pointer-events-auto absolute left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] hidden grid-cols-4 gap-2" aria-label="Boxing controls">
-    <button type="button" data-action="left" class="fight-control" aria-label="Slip left"><span aria-hidden="true">←</span><small>slip</small></button>
-    <button type="button" data-action="duck" class="fight-control" aria-label="Duck"><span aria-hidden="true">↓</span><small>duck</small></button>
-    <button type="button" data-action="right" class="fight-control" aria-label="Slip right"><span aria-hidden="true">→</span><small>slip</small></button>
-    <button type="button" data-action="counter" class="fight-control fight-control--counter" aria-label="Counter punch"><span aria-hidden="true">●</span><small>counter</small></button>
+  <div id="touch-controls" role="group" aria-label="Boxing controls">
+    <button type="button" data-action="left"><Arrow to="left" /><span>slip<span class="sr-only"> left</span></span></button>
+    <button type="button" data-action="duck"><Arrow to="down" /><span>duck</span></button>
+    <button type="button" data-action="right"><Arrow to="right" /><span>slip<span class="sr-only"> right</span></span></button>
+    <button type="button" data-action="counter"><span>Counter</span></button>
   </div>
 
-  <a id="hud-home" href="/?v=a-scroll" class="pointer-events-auto absolute bottom-3 left-[max(0.75rem,env(safe-area-inset-left))] hidden font-mono text-xs text-[#8f8372] transition-colors hover:text-[#f2e8d5] sm:block">seanmh.com</a>
+  <p id="hud-say" class="sr-only" role="status"></p>
 </div>
 
 <style is:global>
-  .hud-label { font-family: var(--font-mono); font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.23em; color: #a99d89; }
-  #hud-chain.chain-hot { border-color: var(--color-accent); color: var(--color-accent-light); }
-  #hud-chain.pop { animation: chain-pop 0.25s cubic-bezier(0.2, 0, 0, 1.4); }
-  #hud-pressure-fill { transition: width 90ms linear; }
-  #hud-pressure-fill.pressure-low { animation: pressure-pulse 0.65s ease-in-out infinite; background: #f2e8d5; }
-  #hud-pb.pb-passed #hud-pb-fill { background: #ffd166; box-shadow: 0 0 10px #ffd166; }
-  .popup { text-align: center; font-family: var(--font-mono); animation: popup-rise 0.85s ease-out forwards; }
-  .popup-main { font-size: clamp(1.5rem, 5vw, 2.5rem); font-weight: 900; letter-spacing: 0.04em; }
-  .popup-sub { margin-top: 0.1rem; color: #c9bca6; font-size: 0.75rem; }
-  .popup--perfect .popup-main { color: #ffd166; text-shadow: 3px 3px 0 #17130f; }
-  .popup--counter .popup-main { color: var(--color-accent-light); text-shadow: 3px 3px 0 #17130f; }
-  .popup--hit .popup-main, .popup--miss .popup-main { color: #f2e8d5; text-shadow: 3px 3px 0 var(--color-accent); }
-  .fight-control { display: flex; min-height: 4.3rem; touch-action: none; user-select: none; flex-direction: column; align-items: center; justify-content: center; border: 2px solid #897c6a; background: rgb(23 19 15 / 0.88); color: #f2e8d5; font-family: var(--font-mono); font-size: 1.5rem; font-weight: 700; backdrop-filter: blur(6px); }
-  .fight-control small { font-size: 0.56rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: #b9ad99; }
-  .fight-control:active, .fight-control.pressed { transform: translateY(2px); border-color: #f2e8d5; background: rgb(211 62 45 / 0.82); }
-  .fight-control--counter { border-color: var(--color-accent); background: rgb(211 62 45 / 0.25); }
-  @media (pointer: coarse), (max-width: 640px) { #touch-controls { display: grid; } #hud-home { display: none; } }
-  @keyframes chain-pop { 45% { transform: scale(1.28) rotate(-2deg); } }
-  @keyframes pressure-pulse { 50% { opacity: 0.45; } }
-  @keyframes popup-rise { 0% { opacity: 0; transform: translateY(10px) scale(0.9) rotate(-2deg); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px) scale(1.04) rotate(1deg); } }
-  @media (prefers-reduced-motion: reduce) { #hud-chain.pop, #hud-pressure-fill.pressure-low { animation: none; } .popup { animation-duration: 0.25s; } }
+  /* The masthead is a strip of bare stock pasted over the top of the picture;
+     its bottom edge is the clock. --bout-* are the insets of the fight. */
+  :root {
+    --mast: clamp(4rem, 9.5vh, 6rem);
+    --clock: 0.875rem;
+    --controls: 0rem;
+    --bout-top: calc(var(--safe-t) + var(--mast) + var(--clock) + 4vh);
+    --bout-bottom: calc(var(--safe-b) + 13vh);
+    --bout-left: var(--edge-l);
+    --bout-right: var(--edge-r);
+  }
+  body:is([data-mode="bout"], [data-mode="paused"]) #stage,
+  .ringside {
+    inset: var(--bout-top) var(--bout-right) var(--bout-bottom) var(--bout-left);
+  }
+
+  #hud {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  #hud button { pointer-events: auto; cursor: pointer; }
+
+  .masthead {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto;
+    align-items: center;
+    column-gap: clamp(1rem, 2vw, 2rem);
+    height: calc(var(--safe-t) + var(--mast));
+    padding: var(--safe-t) var(--edge-r) 0 var(--edge-l);
+    background: var(--stock);
+  }
+  .tally { display: flex; align-items: baseline; gap: 0.35em; font-size: calc(var(--mast) * 0.92); }
+  #hud-chain { display: inline-block; font-size: 0.5em; color: var(--cream-2); transform-origin: 0 80%; }
+  #hud-chain[data-hot="true"] { color: var(--accent-hot); }
+  #hud { --accent-hot: #f06a55; }
+
+  #hud-pb, #hud-low { grid-area: 1 / 2; }
+  #hud-pb { width: clamp(9rem, 16vw, 16rem); font: 500 0.8125rem/1.4 var(--font-mono); text-transform: none; text-align: center; color: var(--cream-2); }
+  .pb-rule { margin-top: 0.35rem; height: 0.25rem; background: color-mix(in srgb, var(--cream) 22%, var(--stock)); }
+  .pb-rule i { display: block; height: 100%; background: var(--cream); transform: scaleX(0); transform-origin: 0 50%; }
+  #hud-low { justify-self: center; font-size: calc(var(--mast) * 0.62); color: var(--cream); visibility: hidden; }
+
+  .foe { grid-column: 3; justify-self: end; text-align: right; }
+  #hud-foe { font-size: calc(var(--mast) * 0.44); }
+  #hud-notches { display: flex; justify-content: flex-end; gap: 0.25rem; margin-top: 0.3rem; }
+  #hud-notches i { width: 0.8rem; height: 0.8rem; box-shadow: inset 0 0 0 2px var(--cream-3); }
+  /* A counter punches its notch solid. */
+  #hud-notches i.landed { background: var(--red); box-shadow: none; }
+
+  .house { display: flex; gap: 0.25rem; margin-right: -0.6rem; }
+  .house button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; color: var(--cream-2); transition: color var(--quick); }
+  .house button:hover { color: var(--cream); }
+  .house button:active { transform: translateY(1px); }
+  .house svg { width: 1.375rem; height: 1.375rem; }
+  #mute-btn[aria-pressed="true"] .sound-off, #mute-btn[aria-pressed="false"] .sound-on { display: none; }
+
+  /* The clock: a rule as wide as the bill that burns in from both ends toward
+     the fight, so its length reads out of the corner of an eye. */
+  #hud-pressure { height: var(--clock); background: color-mix(in srgb, var(--red) 24%, var(--stock)); }
+  #hud-pressure-fill { display: block; height: 100%; background: var(--red); transform: scaleX(0.65); transform-origin: 50% 0; }
+  /* Low is a different shape, not only a different colour: tall, cream, striped. */
+  #hud[data-low="true"] #hud-pressure-fill {
+    height: 150%;
+    background: repeating-linear-gradient(90deg, var(--cream) 0 1.25rem, var(--red) 1.25rem 2.5rem);
+    animation: hang-on 0.9s steps(2, jump-none) infinite;
+  }
+  #hud[data-low="true"] #hud-low { visibility: visible; }
+  #hud[data-low="true"] #hud-pb { visibility: hidden; }
+  @keyframes hang-on { to { opacity: 0.55; } }
+
+  .ringside { position: absolute; }
+  .calls { position: absolute; top: 6%; display: grid; justify-items: center; width: 27%; }
+  .calls--you { left: 0; }
+  .calls--them { right: 0; }
+  .call {
+    grid-area: 1 / 1;
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    font-size: clamp(2rem, 7.5vh, 5rem);
+    line-height: 0.9;
+    opacity: 0;
+    -webkit-text-stroke: 0.14em var(--stock);
+    paint-order: stroke fill;
+    will-change: transform, opacity;
+  }
+  .call small { font-size: 0.48em; }
+  .call[data-kind="perfect"] { font-size: clamp(2.5rem, 10vh, 6.5rem); color: var(--gold); }
+  .call[data-kind="hit"] b { color: var(--accent-hot); }
+  .call b { font-weight: 400; }
+
+  /* Coaching is pasted right across the apron, edge to edge like the snipes, so
+     it neither cuts through the lettering there nor touches anybody's boots. */
+  #hud-hint {
+    position: absolute;
+    inset: auto 0 calc(var(--controls) + var(--safe-b));
+    display: grid;
+    align-content: center;
+    min-height: 9.75vh;
+    padding: 0.4rem var(--margin);
+    background: var(--cream);
+    color: var(--stock);
+    font-size: clamp(1.5rem, 4.6vh, 3.5rem);
+    line-height: 1.05;
+    text-transform: none;
+    text-align: center;
+    text-wrap: balance;
+  }
+  #hud-hint[hidden] { display: none; }
+
+  /* Snipes: the strips a printer pastes over a bill when the card changes. The
+     result goes up first, then the next name is pasted on top of it. They sit
+     low, over the apron, so the fall itself is never covered. */
+  #hud-beat {
+    position: absolute;
+    inset: auto 0 calc(var(--controls) + var(--safe-b));
+    display: grid;
+    height: clamp(5rem, min(15vh, 30vw), 12rem);
+    container-type: size;
+    overflow: hidden;
+  }
+  .snipe {
+    grid-area: 1 / 1;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 4cqh;
+    background: var(--cream);
+    color: var(--stock);
+    text-align: center;
+    white-space: nowrap;
+    transform: translateY(101%);
+    visibility: hidden;
+    transition: transform var(--standard) var(--stamp), visibility 0s var(--standard);
+  }
+  .snipe b {
+    font-size: min(calc((100cqi - 2 * var(--margin)) / var(--em, 5)), 88cqh);
+    font-stretch: var(--wdth);
+    font-weight: 400;
+    font-kerning: none;
+    line-height: 0.76;
+  }
+  .snipe--next { background: var(--red); transform: translateX(-101%); }
+  .snipe--next b { font-size: min(calc((100cqi - 2 * var(--margin)) / var(--em, 4)), 74cqh); }
+  #beat-line { font-size: clamp(1.5rem, 20cqh, 2.75rem); text-transform: none; }
+  /* Under the red card the old result is finished with: it must not slide back into view. */
+  #hud-beat:not([data-beat]) .snipe--down { transition: none; }
+  [data-beat="down"] .snipe--down,
+  [data-beat="next"] .snipe { transform: none; visibility: visible; transition-delay: 0s; }
+
+  /* ---- touch ---- */
+  #touch-controls { display: none; }
+  @media (hover: none) and (pointer: coarse) {
+    :root {
+      --controls: 11.75rem;
+      --bout-bottom: calc(var(--safe-b) + var(--controls) + 4rem);
+    }
+    #touch-controls {
+      position: absolute;
+      inset: auto max(0.5rem, var(--safe-r)) max(0.5rem, var(--safe-b)) max(0.5rem, var(--safe-l));
+      display: grid;
+      grid-template: "left duck right" 5.5rem "counter counter counter" 5.25rem / 1fr 1fr 1fr;
+      gap: 0.5rem;
+    }
+  }
+  [data-action] {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 0.4rem;
+    background: var(--stock);
+    color: var(--cream);
+    box-shadow: inset 0 0 0 3px var(--cream-3);
+    font-size: 1.625rem;
+    line-height: 1;
+    text-transform: uppercase;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [data-action="left"] { grid-area: left; }
+  [data-action="duck"] { grid-area: duck; }
+  [data-action="right"] { grid-area: right; }
+  [data-action="counter"] { grid-area: counter; font-size: 2.75rem; box-shadow: inset 0 0 0 3px var(--red); }
+  [data-action] .arrow { width: 1.75rem; height: 1.75rem; }
+  /* The control that is right this instant is inked; gold only for the opening. */
+  #stage[data-cue="left"] ~ #hud [data-action="left"],
+  #stage[data-cue="right"] ~ #hud [data-action="right"],
+  #stage[data-cue="duck"] ~ #hud [data-action="duck"] { background: var(--red); box-shadow: none; }
+  #stage[data-cue="counter"] ~ #hud [data-action="counter"] { background: var(--gold); color: var(--stock); box-shadow: none; }
+  #hud [data-action].pressed { background: var(--cream); color: var(--stock); box-shadow: none; transform: scale(0.97); }
+
+  /* Portrait has room above the fight, so calls go there instead of beside the cue. */
+  @media (max-aspect-ratio: 1) {
+    :root { --bout-top: calc(var(--safe-t) + var(--mast) + var(--clock) + 0.5rem); }
+    .calls { top: 0; width: 50%; }
+    .call { font-size: clamp(1.75rem, 9vw, 3rem); }
+    .call[data-kind="perfect"] { font-size: clamp(2rem, 11vw, 3.25rem); }
+  }
+  @media (max-aspect-ratio: 1) and (min-width: 600px) {
+    :root { --bout-left: 9vw; --bout-right: 9vw; }
+    .ringside { left: 0; right: 0; }
+  }
+  @media (max-aspect-ratio: 1) and (max-width: 599px) {
+    :root { --mast: 6.25rem; }
+    .masthead { grid-template: "tally house" 3.25rem "foe foe" 2.25rem / 1fr auto; align-content: center; }
+    .tally { grid-area: tally; font-size: 3.25rem; }
+    .house { grid-area: house; }
+    .foe { grid-area: foe; justify-self: stretch; display: flex; align-items: center; justify-content: space-between; }
+    #hud-foe { font-size: 1.75rem; }
+    #hud-notches { margin: 0; }
+    #hud-pb { display: none; }
+    #hud-low { grid-area: tally; justify-self: end; align-self: center; font-size: 2rem; }
+  }
+  @media (hover: none) and (pointer: coarse) and (min-aspect-ratio: 1) and (max-height: 480px) {
+    :root {
+      --mast: 3rem;
+      --clock: 0.625rem;
+      --bout-top: calc(var(--safe-t) + var(--mast) + var(--clock) + 1.25rem);
+      --bout-bottom: calc(var(--safe-b) + 1rem);
+      --bout-left: calc(var(--safe-l) + 13.5rem);
+      --bout-right: calc(var(--safe-r) + 9rem);
+    }
+    #touch-controls {
+      grid-template: "left duck right . counter" 8rem / 4rem 4rem 4rem 1fr 8.25rem;
+    }
+    [data-action="counter"] { font-size: 2.25rem; }
+    .calls { top: 0; width: 9rem; }
+    .calls--you { left: -9rem; }
+    .calls--them { right: -8.5rem; }
+    .call, .call[data-kind="perfect"] { font-size: 2.5rem; }
+    /* The bottom belongs to two thumbs and a fallen boxer, so what usually goes
+       there is pasted over the masthead instead. */
+    #hud-hint {
+      inset: 0 calc(50% - 8.5rem) auto;
+      min-height: calc(var(--safe-t) + var(--mast));
+      padding: var(--safe-t) 0.5rem 0;
+      font-size: 1.25rem;
+      line-height: 1.1;
+    }
+    #hud[data-low="true"] #hud-hint { display: none; }
+    #hud-beat { inset: 0 0 auto; height: calc(var(--safe-t) + var(--mast) + var(--clock) + 1.5rem); }
+    .snipe { padding-top: var(--safe-t); transform: translateY(-101%); }
+    #beat-line { font-size: 1.375rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #hud[data-low="true"] #hud-pressure-fill { animation: none; }
+    .snipe { transform: none; }
+  }
+  @media (forced-colors: active) {
+    #hud-pressure, .pb-rule, #hud-notches i { border: 1px solid CanvasText; }
+    #hud-pressure-fill, .pb-rule i, #hud-notches i.landed { forced-color-adjust: none; background: Highlight; }
+    [data-action] { border: 2px solid ButtonText; }
+  }
 </style>

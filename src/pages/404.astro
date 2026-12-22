@@ -1,23 +1,59 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
+import GameLayout from "../layouts/GameLayout.astro";
+import StillPrint from "../components/StillPrint.astro";
+import { woodStyle } from "../scripts/game/wood-type.ts";
 ---
 
-<BaseLayout title="404 — Page Not Found">
-  <div class="flex min-h-screen items-center justify-center px-6">
-    <div class="text-center">
-      <p class="mb-2 font-mono text-sm text-accent">404</p>
-      <h1 class="mb-4 text-3xl font-bold text-neutral-900 dark:text-neutral-100">
-        Page not found
-      </h1>
-      <p class="mb-8 text-neutral-600 dark:text-neutral-400">
-        The page you're looking for doesn't exist or has been moved.
-      </p>
-      <a
-        href="/"
-        class="inline-block rounded-lg bg-accent px-6 py-3 text-sm font-medium text-white transition-all hover:bg-accent-light"
-      >
-        Go Home
-      </a>
+<GameLayout title="Down for the count (404)" description="There is no page at this address on seanmh.com.">
+  <main class="count">
+    <h1 class="measure"><span class="wood worn" style={woodStyle("DOWN FOR THE COUNT", 5.2)}>
+      <span style={woodStyle("DOWN FOR", 2.4)}>Down for</span> <span style={woodStyle("THE COUNT", 2.4)}>the count</span>
+    </span></h1>
+    <div class="floor"><StillPrint moment="beaten" opponent={3} /></div>
+    <div class="corner">
+      <p class="code" aria-hidden="true">404</p>
+      <div>
+        <p>Null Pointer again. There is no page at this address, and the referee has counted twice.</p>
+        <p class="ways">
+          <a class="block-btn" href="/?v=e-2d-game">Get back up</a>
+          <a class="text-link" href="/">seanmh.com</a>
+          <a class="text-link" href="/?v=nexus">the nexus</a>
+        </p>
+      </div>
     </div>
-  </div>
-</BaseLayout>
+  </main>
+</GameLayout>
+
+<style>
+  .count {
+    --edge: clamp(1rem, 2.5vw, 2.75rem);
+    display: grid;
+    grid-template-rows: auto minmax(8rem, 1fr) auto;
+    gap: clamp(1rem, 3vh, 2rem);
+    height: 100dvh;
+    padding: max(var(--edge), var(--safe-t)) max(var(--edge), var(--safe-r)) max(var(--edge), var(--safe-b)) max(var(--edge), var(--safe-l));
+    overflow: hidden auto;
+  }
+  h1 .wood { display: block; font-size: min(100cqi / var(--em), 42vh); }
+  h1 .wood span { font-stretch: inherit; }
+  .floor { min-height: 0; }
+  .floor :global(svg) { display: block; width: 100%; height: 100%; overflow: visible; }
+  .corner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 34rem);
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.5rem;
+    color: var(--cream-2);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+  .code { font: 400 clamp(4rem, 18vh, 11rem)/0.74 var(--font-display); color: var(--red); }
+  .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 1rem; }
+  .ways .block-btn { padding: 0 1.25rem; font-size: 1.625rem; }
+  @media (max-width: 599px) {
+    .corner { grid-template-columns: 1fr; }
+    h1 .wood { display: grid; gap: 0.75rem; }
+    h1 .wood span { font-size: calc(100cqi / var(--em)); font-stretch: var(--wdth); line-height: 0.735; }
+  }
+</style>
