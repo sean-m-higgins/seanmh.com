@@ -188,7 +188,7 @@ import { T } from "../scripts/game/tuning.ts";
     position: absolute;
     inset: auto 0 calc(var(--controls) + var(--safe-b));
     display: grid;
-    height: clamp(5rem, min(15vh, 30vw), 12rem);
+    height: clamp(6.5rem, min(15vh, 30vw), 12rem);
     container-type: size;
     overflow: hidden;
   }
@@ -201,7 +201,7 @@ import { T } from "../scripts/game/tuning.ts";
     background: var(--cream);
     color: var(--stock);
     text-align: center;
-    white-space: nowrap;
+    grid-template-columns: minmax(0, 1fr);
     transform: translateY(101%);
     visibility: hidden;
     transition: transform var(--standard) var(--stamp), visibility 0s var(--standard);
@@ -211,11 +211,22 @@ import { T } from "../scripts/game/tuning.ts";
     font-stretch: var(--wdth);
     font-weight: 400;
     font-kerning: none;
-    line-height: 0.76;
+    white-space: nowrap;
+    line-height: 0.8;
   }
   .snipe--next { background: var(--red); transform: translateX(-101%); }
-  .snipe--next b { font-size: min(calc((100cqi - 2 * var(--margin)) / var(--em, 4)), 74cqh); }
-  #beat-line { font-size: clamp(1.5rem, 20cqh, 2.75rem); text-transform: none; }
+  .snipe--next b { font-size: min(calc((100cqi - 2 * var(--margin)) / var(--em, 4)), 68cqh); }
+  #beat-line {
+    padding-inline: var(--margin);
+    font-size: min(clamp(1.25rem, 20cqh, 2.75rem), 6.5cqi);
+    line-height: 1.15;
+    text-wrap: balance;
+    text-transform: none;
+  }
+  /* Reserve a second line for the longer introductions on narrow phones. */
+  @container (max-width: 30rem) {
+    .snipe--next b { font-size: min(calc((100cqi - 2 * var(--margin)) / var(--em, 4)), 58cqh); }
+  }
   /* Under the red card the old result is finished with: it must not slide back into view. */
   #hud-beat:not([data-beat]) .snipe--down { transition: none; }
   [data-beat="down"] .snipe--down,

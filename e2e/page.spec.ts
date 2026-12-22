@@ -44,6 +44,24 @@ for (const [width, height] of [[375, 667], [768, 1024], [1440, 900], [844, 390]]
   });
 }
 
+test("the title leaves both links clickable and the instructions clear of the bell", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [[320, 568], [600, 800], [1280, 720], [1366, 768], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    const fits = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      return box(".how ol").bottom <= box("#start-btn").top &&
+        box(".card .aside").bottom <= box(".signature").top &&
+        [...document.querySelectorAll(".strip a")].every((link) => {
+          const { left, right, bottom } = link.getBoundingClientRect();
+          return right <= innerWidth && document.elementFromPoint((left + right) / 2, bottom - 1) === link;
+        });
+    });
+    expect.soft(fits, String(width)).toBe(true);
+  }
+});
+
 test("the page never moves focus on its own", async ({ page }) => {
   // Hold the game back until someone is already tabbing through the title.
   let release = () => {};
@@ -51,6 +69,9 @@ test("the page never moves focus on its own", async ({ page }) => {
   await page.route(/_astro\/main\..*\.js/, async (route) => { await focused; await route.continue(); });
   await page.goto("/", { waitUntil: "commit" });
   const link = page.locator("#screen-start a").first();
+  for (const target of ["d-3d-game", "nexus"]) {
+    await page.locator(`.strip a[href="/?v=${target}"]`).click({ trial: true });
+  }
   await link.focus();
   release();
   await expect(page.locator("#game-canvas")).toHaveClass(/live/);
@@ -95,6 +116,7 @@ test.describe("without JavaScript", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Counter" })).toBeVisible();
     await expect(page.getByRole("region", { name: "How to play" })).toBeVisible();
     await expect(page.getByRole("link", { name: "the nexus" })).toBeVisible();
+    await expect(page.locator("#start-btn")).toBeHidden();
     await expect(page.locator("#screen-over")).toBeHidden();
     await expect(page.locator("#screen-pause")).toBeHidden();
     await expect(page.locator("#hud")).toBeHidden();

@@ -49,7 +49,7 @@ const NAME_EMS = 3.08;
       <span class="wood worn" style={woodStyle("TOUCH GLOVES", 3.4)}>Touch gloves</span>
     </button>
     <p id="start-best" class="aside" hidden></p>
-    <noscript><p class="aside">The bout itself needs JavaScript.</p><style is:inline>.bill .signature { display: none; }</style></noscript>
+    <noscript><p class="aside">The bout itself needs JavaScript.</p><style is:inline>#start-btn { display: none; }</style></noscript>
   </div>
 
   <p class="signature">counter · claude opus 5.6 · 2026</p>
@@ -95,7 +95,7 @@ const NAME_EMS = 3.08;
     grid-template:
       "strip strip strip" var(--strip)
       "title title title" var(--title-cap)
-      "card  art   how" minmax(0, 1fr)
+      "card  art   how" minmax(min-content, 1fr)
       "card  art   bell" auto
       "sign  sign  sign" var(--foot)
       / var(--side) minmax(0, 1fr) var(--side);
@@ -110,6 +110,8 @@ const NAME_EMS = 3.08;
 
   .bill .strip {
     grid-area: strip;
+    /* The title mask extends into the strip. Keep the entire link target above it. */
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -123,11 +125,18 @@ const NAME_EMS = 3.08;
     .bill .roomy { display: none; }
   }
 
+  @media (max-width: 360px) {
+    .bill .strip, .bill .strip nav { gap: 0.5rem; }
+    .bill .strip { white-space: normal; line-height: 1.15; }
+    .bill .strip nav { white-space: nowrap; }
+  }
+
   .bill .title { grid-area: title; color: var(--cream); }
   .bill .title .wood {
     --wdth: calc(75% + 25% * (var(--title-em) - 1.61) / 0.885);
     font-size: var(--title-size);
-    margin-left: -0.034em;
+    margin-left: -0.059em;
+    margin-right: max(-0.05em, -1 * var(--edge-r));
   }
   .bill .wood { display: block; }
 
@@ -158,7 +167,6 @@ const NAME_EMS = 3.08;
     height: 2.75rem;
     background: var(--cream);
     color: var(--stock);
-    
   }
   .bill kbd.wide, .bill .keys b { font: 400 1.5rem/1 var(--font-display); text-transform: uppercase; }
 
@@ -180,11 +188,21 @@ const NAME_EMS = 3.08;
     .bill .how .keys > * { height: 3.25rem; }
   }
 
+  /* Leave space for the instructions and a returning player's best on laptop screens. */
+  @media (min-aspect-ratio: 5/3) and (min-height: 720px) {
+    .bill .how { font-size: 0.875rem; }
+    .bill .how li { grid-template-columns: 8rem 1fr; gap: 0.875rem; }
+    .bill .card { gap: 0.625rem; padding-top: 0.875rem; }
+    .bill .card h2 { width: min(100%, 34vh); }
+    .bill .card ol { row-gap: 0.6rem; }
+    #start-btn { padding-block: 0.75rem; }
+  }
+
   /* Portrait: one column, picture under the title. */
   @media (max-aspect-ratio: 1) {
     :root {
       --title-em: 1.85;
-      --below: 24rem;
+      --below: 25rem;
       --art-bottom: calc(var(--below) + var(--safe-b));
       --art-left: var(--edge-l);
       --art-right: var(--edge-r);
@@ -211,14 +229,19 @@ const NAME_EMS = 3.08;
     :root { --below: 18.5rem; }
     .bill .card { display: none; }
   }
+  @media (max-width: 360px) and (max-aspect-ratio: 1) {
+    .bill .how { font-size: 0.8125rem; line-height: 1.35; }
+    .bill .how li { grid-template-columns: 7rem 1fr; gap: 0.625rem; }
+    #start-btn { padding-block: 0.75rem; }
+  }
   @media (max-aspect-ratio: 1) and (min-width: 600px) {
-    :root { --below: 21rem; }
+    :root { --below: 22rem; }
     .bill {
       grid-template:
         "strip strip" var(--strip)
         "title title" var(--title-cap)
         "art art" calc(100% - var(--strip) - var(--title-cap) - var(--below))
-        "card how" minmax(0, 1fr)
+        "card how" minmax(min-content, 1fr)
         "card bell" auto
         "sign sign" var(--foot)
         / minmax(0, 1fr) minmax(0, 1fr);
@@ -228,6 +251,11 @@ const NAME_EMS = 3.08;
     .bill .bell { padding-bottom: 0.5rem; }
     .bill .card h2, .bill .card .aside { display: block; }
     .bill .card ol { grid-template-columns: 1fr 1fr; }
+  }
+
+  @media (max-aspect-ratio: 1) and (min-width: 600px) and (max-width: 800px) {
+    .bill .how li { grid-template-columns: 7rem 1fr; gap: 0.75rem; }
+    .bill .how { font-size: 0.8125rem; }
   }
 
   /* Short and wide: the title gives up a third of the measure to the picture. */
@@ -242,7 +270,7 @@ const NAME_EMS = 3.08;
       grid-template:
         "strip strip strip" var(--strip)
         "title title art" var(--title-cap)
-        "card  how   art" minmax(0, 1fr)
+        "card  how   art" minmax(min-content, 1fr)
         "card  bell  art" auto
         "sign  sign  sign" var(--foot)
         / minmax(0, 1fr) minmax(0, 1fr) calc(var(--bill-w) - var(--title-w) - var(--gap));
@@ -256,7 +284,7 @@ const NAME_EMS = 3.08;
       grid-template:
         "strip strip" var(--strip)
         "title art" var(--title-cap)
-        "how   art" minmax(0, 1fr)
+        "how   art" minmax(min-content, 1fr)
         "bell  art" auto
         "sign  sign" var(--foot)
         / var(--title-w) minmax(0, 1fr);

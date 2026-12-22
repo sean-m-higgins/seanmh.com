@@ -101,8 +101,8 @@
     -webkit-mask: var(--wear) 0 0 / 512px 512px;
     mask: var(--wear) 0 0 / 512px 512px;
     /* Round letters overshoot the caps; without this the mask shaves them flat. */
-    padding-block: 0.02em;
-    margin-block: -0.02em;
+    padding: 0.045em 0.025em;
+    margin: -0.045em -0.025em;
   }
   .measure { container-type: inline-size; }
 
