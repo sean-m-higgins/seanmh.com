@@ -27,7 +27,8 @@ Before judging anything, find what this version has already decided. Read:
 |---|---|
 | a-scroll | `src/styles/global.css` (`@theme`), `scroll.css`, GSAP timings in `src/scripts/scroll.ts` |
 | b-card, c-terminal, nexus | `src/styles/global.css` (`@theme`) |
-| d-3d-game, e-2d-game | `src/styles/global.css`, `src/scripts/game/tuning.ts` |
+| d-3d-game | `src/styles/global.css`, `src/scripts/game/sim/tuning.ts` (frozen) |
+| e-2d-game | `src/styles/global.css`, `src/scripts/game/tuning.ts` |
 | f-blueprint, g-travel | `src/styles/global.css` custom properties (no Tailwind) |
 | h-gaudi | `docs/design.md` first, then `src/styles/gaudi.css`, `collections.css` |
 | i-films | `src/styles/films.css`, `global.css` |

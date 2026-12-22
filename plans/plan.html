@@ -145,7 +145,7 @@
   </div>
   <div class="status-card">
     <h3 class="done">✓ Nexus, Halfpipe, Counter, Blueprint</h3>
-    <p>The three opt-in experiences and the path-owned <code>/systems/</code> case study are implemented. Nexus and Counter's completed build specs were checked against their wiki pages during this consolidation.</p>
+    <p>The three opt-in experiences and the path-owned <code>/systems/</code> case study are implemented. Nexus and Counter's completed build specs were checked against their wiki pages during this consolidation. Halfpipe was rebuilt with new visuals, sound, replays, and a test suite, and shipped December 22, 2026 (<code>8f17ab1</code>, <code>ae1bc49</code>).</p>
   </div>
   <div class="status-card">
     <h3 class="done">✓ Travel live at /travel/</h3>
@@ -157,7 +157,7 @@
   </div>
   <div class="status-card">
     <h3 class="blocked">! Reliability backlog</h3>
-    <p>Concurrency-safe storage, Halfpipe correctness/tests, Nexus failure handling, API timeout/consolidation, CI, and lifecycle/accessibility work remain open.</p>
+    <p>Concurrency-safe storage, Nexus failure handling, API timeout/consolidation, CI, and lifecycle/accessibility work remain open.</p>
   </div>
   <div class="status-card">
     <h3 class="blocked">! Search contract not complete</h3>
@@ -210,9 +210,14 @@
   </li>
 
   <li>
-    <span class="priority">P0</span><strong>Fix Halfpipe state and lifecycle bugs, then establish tests.</strong>
-    Give riding/pumping an explicit render state instead of checking airborne <code>grabbing</code>. Clear held keyboard and touch controls on <code>blur</code>, <code>pagehide</code>, hidden <code>visibilitychange</code>, pointer cancellation, and teardown. Add pure tests for riding/pumping, launch/landing, grab reset, trick chains, scoring, persisted-data recovery, focus loss, and the client/server plausibility contract.
-    <p class="criteria"><strong>Done when:</strong> pumping visibly crouches, stale grab state cannot affect a landing/riding pose, controls never remain held after focus loss, and a repeatable Halfpipe test suite runs in CI.</p>
+    <span class="priority done">Done</span><strong>Fix Halfpipe state and lifecycle bugs, then establish tests.</strong>
+    Shipped December 22, 2026 (<code>ae1bc49</code>): pumping has its own pose, controls are released on focus loss, and 306 unit and 27 browser tests cover the listed cases, including the client/server plausibility contract. Running them in CI belongs to the CI item below.
+  </li>
+
+  <li>
+    <span class="priority">P1</span><strong>Finish Halfpipe's device checks, first load, and leaderboard limits.</strong>
+    Play it on real phones, Safari, Firefox, a physical gamepad, and a screen reader. Find out why some first-time loads show the title placeholder for 3.5 to 5 seconds instead of about 1.4. Decide whether to loosen <code>plausibleScore()</code> in <code>worker.js</code>, which turns away some honest runs: any score over 5,000,000, or more than one landing every 3 seconds.
+    <p class="criteria"><strong>Done when:</strong> each device has been played and its faults fixed, the slow first load is explained, and the limits are either raised in the Worker and in <code>serverAccepts()</code> together or kept on purpose.</p>
   </li>
 
   <li>
@@ -311,7 +316,7 @@
 <ol class="todo">
   <li><span class="priority">P1</span><strong>a-scroll interaction hardening.</strong> Track the initiating primary <code>pointerId</code> through tap gestures so a second touch cannot complete the first. Wrap theme storage reads/writes so denied storage cannot break initialization or toggling. Add fine-pointer, coarse-pointer, multitouch-cancel, and storage-denial tests.</li>
   <li><span class="priority">P1</span><strong>b-card performance and lifecycle.</strong> Defer Three.js until after first content render/idle/intent, profile the 4,000–16,000-particle loop and per-frame randomness, and clear pointer-bowing state on visibility/cancellation paths.</li>
-  <li><span class="priority">P1</span><strong>Game persistence, accessibility, and lifecycle.</strong> Structurally validate Halfpipe and Counter persisted data rather than shallow-merging any parseable JSON. Clear Halfpipe leaderboard timers in <code>finally</code>. Add a canvas label and live score/trick announcements to Halfpipe. Extend Counter coverage to input, leaderboard UI/API, and cleanup.</li>
+  <li><span class="priority">P1</span><strong>Game persistence, accessibility, and lifecycle.</strong> Structurally validate Counter persisted data rather than shallow-merging any parseable JSON. (Halfpipe's share of this item shipped December 22, 2026.) Extend Counter coverage to input, leaderboard UI/API, and cleanup.</li>
   <li><span class="priority">P1</span><strong>Nexus cleanup and bundle work.</strong> Replace deprecated <code>THREE.Clock</code>, remove unused inherited components/variables such as <code>isEducation</code>, dynamically import Three.js after the fallback HTML is usable, and decide/document the accepted bundle budget.</li>
   <li><span class="priority">P1</span><strong>Version/route single source of truth.</strong> Validate names, origins, public controls, path apps, Nexus destinations, sitemap entries, and dev-proxy mappings from one manifest or one shared table of tests.</li>
   <li><span class="priority">P1</span><strong>Refresh branch READMEs and operating docs.</strong> Replace the copied Halfpipe README and Astro-starter Nexus README; update the content README for all enforced consumers; keep main README, wiki, ports, Node requirements, and deployment behavior aligned. Remove obsolete Vercel configuration where Cloudflare is the only supported path.</li>
