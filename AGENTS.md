@@ -28,6 +28,8 @@ npm run preview -- --port 4324
 - Scoring: `trick = (rotation° × grab_bonus + 60) × air_time`,
   `run = Σ tricks × landing_chain`. Changing it changes the leaderboard.
 - The game must stay playable when `/api/score` is unreachable.
+- This branch needs Node ≥ 22.22 (Astro 7.4). Cloudflare builds with the version
+  in `.nvmrc`, so a dependency upgrade may need that raised too.
 
 Wiki: `Halfpipe-Game`.
 
