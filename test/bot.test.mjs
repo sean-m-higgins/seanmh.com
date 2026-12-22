@@ -7,6 +7,8 @@ import { mulberry32 } from '../src/scripts/game/rng.ts';
 import { T } from '../src/scripts/game/tuning.ts';
 
 const FLAWLESS = { reaction: 0, spread: 0, errorRate: 0 };
+const MASTER = { ...FLAWLESS, combos: 1 };
+const SHOWMAN = { reaction: 0.3, spread: 0.06, errorRate: 0.05, combos: 0.6 };
 const CLUB = { reaction: 0.3, spread: 0.06, errorRate: 0.05 };
 const NOVICE = { reaction: 0.42, spread: 0.12, errorRate: 0.2 };
 
@@ -32,7 +34,7 @@ test('the same seeds always fight the same bout', () => {
 });
 
 test('hundreds of bouts keep every promise the leaderboard relies on', () => {
-  for (const [name, skill] of Object.entries({ FLAWLESS, CLUB, NOVICE })) {
+  for (const [name, skill] of Object.entries({ FLAWLESS, MASTER, SHOWMAN, CLUB, NOVICE })) {
     for (let seed = 1; seed <= 120; seed++) {
       const label = `${name} seed ${seed}`;
       let points = 0;
@@ -40,20 +42,30 @@ test('hundreds of bouts keep every promise the leaderboard relies on', () => {
         assert.ok(now.pressure >= 0 && now.pressure <= T.PRESSURE_MAX, `${label}: pressure ${now.pressure}`);
         assert.ok(now.heat >= 0 && now.heat <= 1, `${label}: heat ${now.heat}`);
         assert.ok(now.damage >= 0 && now.damage <= T.KNOCKDOWN_COUNTERS, `${label}: damage ${now.damage}`);
-        for (const event of events) if (event.type === 'counter') points += event.points;
+        for (const event of events) if (event.type === 'counter' || event.type === 'follow-up') points += event.points;
       });
       assert.equal(state.phase, 'over', `${label} never ended`);
-      assert.equal(state.score, points, `${label}: score is the sum of its counters`);
+      assert.equal(state.score, points, `${label}: score is the sum of its punches`);
       // The checks in the Worker's plausibleBoxingScore().
       const dur = Math.round(state.time);
       assert.ok(dur <= 299, `${label}: ran ${dur}s`);
-      assert.ok(state.counters <= Math.ceil(dur * 4), `${label}: ${state.counters} counters in ${dur}s`);
+      const punches = state.counters + state.followUps;
+      assert.ok(punches <= Math.ceil(dur * 4), `${label}: ${punches} punches in ${dur}s`);
       assert.ok(state.maxChain <= state.counters, `${label}: chain`);
       assert.ok(state.hits <= Math.ceil(dur * 2), `${label}: ${state.hits} hits in ${dur}s`);
-      assert.ok(state.score <= 600 * state.counters, `${label}: score ${state.score}`);
-      assert.equal(state.opponent, Math.floor(state.counters / T.KNOCKDOWN_COUNTERS), `${label}: opponents`);
+      assert.ok(state.score <= 600 * punches, `${label}: score ${state.score}`);
+      if (!skill.combos) assert.equal(state.opponent, Math.floor(state.counters / T.KNOCKDOWN_COUNTERS), `${label}: opponents`);
     }
   }
+});
+
+test('combinations pay in points and knockdowns, not in an endless bout', () => {
+  const field = (skill) => Array.from({ length: 60 }, (_, seed) => fight(seed + 1, skill));
+  const [plain, combos] = [field(CLUB), field(SHOWMAN)];
+  const average = (bouts, key) => mean(bouts.map((state) => state[key]));
+  assert.ok(average(combos, 'score') > average(plain, 'score') * 1.15, `${average(combos, 'score')} vs ${average(plain, 'score')}`);
+  assert.ok(average(combos, 'opponent') > average(plain, 'opponent') * 1.3, `${average(combos, 'opponent')} vs ${average(plain, 'opponent')}`);
+  assert.ok(average(combos, 'time') < average(plain, 'time') * 1.6, `${average(combos, 'time')} vs ${average(plain, 'time')}`);
 });
 
 test('the clock and the pressure stand still through every knockdown', () => {
@@ -100,7 +112,7 @@ test('the balance is the one the leaderboard was opened with', () => {
       let action = bot(state);
       // The bot never lets an opening go or swings at nothing, so make it.
       if (action === 'counter' && ++openings % 9 === 0) action = null;
-      if (state.phase === 'recover' && rand() < 0.0008) action = 'counter';
+      if (state.phase === 'recover' && state.phaseDuration === T.RECOVER_HIT && rand() < 0.004) action = 'counter';
       for (const event of stepCombat(state, T.DT, action ? [action] : [], rand)) if (event.type === 'miss') total.misses++;
     }
     for (const key of ['score', 'counters', 'perfects', 'hits', 'time']) total[key] += state[key];
@@ -108,6 +120,6 @@ test('the balance is the one the leaderboard was opened with', () => {
   }
   total.time = Math.round(total.time);
   assert.deepEqual(total, {
-    score: 302030, counters: 1346, perfects: 1189, hits: 80, misses: 210, maxChain: 8, time: 1615,
+    score: 322990, counters: 1394, perfects: 1231, hits: 90, misses: 177, maxChain: 8, time: 1653,
   });
 });

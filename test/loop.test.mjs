@@ -59,6 +59,7 @@ test('fight time given to animation is exactly the time simulated, through a hol
 });
 
 test('harder blows hold longer, and overlapping holds do not add up', () => {
+  assert.ok(HOLD.jab < HOLD.crisp && HOLD.crisp < HOLD.finisher && HOLD.finisher < HOLD.named && HOLD.named < HOLD.knockdown);
   assert.ok(HOLD.clean < HOLD.hit && HOLD.hit < HOLD.perfect && HOLD.perfect < HOLD.knockdown);
   const loop = new FightLoop();
   loop.hold(0.05);

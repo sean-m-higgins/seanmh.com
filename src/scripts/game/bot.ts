@@ -1,4 +1,5 @@
-import { defenseIsOpen, type Action, type Defense, type GameState } from "./combat.ts";
+import { COMBINATIONS } from "./combos.ts";
+import { canFollowUp, defenseIsOpen, type Action, type Defense, type GameState } from "./combat.ts";
 import { T } from "./tuning.ts";
 
 export interface BotSkill {
@@ -8,9 +9,12 @@ export interface BotSkill {
   spread: number;
   /** Chance of moving the wrong way, from 0 to 1. */
   errorRate: number;
+  /** Chance of following a counter with one of the named combinations. None if left out. */
+  combos?: number;
 }
 
 const DEFENSES: readonly Defense[] = ["left", "right", "duck"];
+const BEAT_AIM = (T.BEAT_MIN + T.BEAT_MAX) / 2;
 const PERFECT_AIM = (T.PERFECT_MIN + T.PERFECT_MAX) / 2;
 
 /**
@@ -24,6 +28,9 @@ export function createBot(skill: BotSkill, rand: () => number): (state: GameStat
   let moveAfter = 0;
   let counterAt = 0;
   let answered = false;
+  let plan: readonly Action[] = [];
+  let thrown = 0;
+  let punchAfter = 0;
   let lastPhase: GameState["phase"] | null = null;
   const stray = () => (rand() + rand() - 1) * skill.spread;
 
@@ -38,6 +45,16 @@ export function createBot(skill: BotSkill, rand: () => number): (state: GameStat
         move = rand() < skill.errorRate ? wrong[Math.floor(rand() * wrong.length)] : state.attack.defense;
       }
       counterAt = PERFECT_AIM + stray();
+      thrown = 0;
+      plan = skill.combos && canFollowUp(state) && rand() < skill.combos
+        ? COMBINATIONS[Math.floor(rand() * COMBINATIONS.length)].punches : [];
+      if (plan.length > 0) punchAfter = BEAT_AIM + stray();
+    }
+    // Lands one, watches it land, then throws the next.
+    if (canFollowUp(state) && thrown < plan.length && state.combo.length === thrown) {
+      if (state.phaseDuration - state.phaseTime < punchAfter) return null;
+      punchAfter = BEAT_AIM + stray();
+      return plan[thrown++];
     }
     if (answered) return null;
 

@@ -1,6 +1,6 @@
 # AGENTS.md — version/e-2d-game (Counter)
 
-Counter, a 2D boxing game: read the punch, slip or duck, then counter. Opt-in at `/?v=e-2d-game`. Pages project `seanmh-2d-game`. Preview port 4326. Global top ten via `/api/score/boxing` on the router Worker.
+Counter, a 2D boxing game: read the punch, slip or duck, counter, then follow up with a combination. Opt-in at `/?v=e-2d-game`. Pages project `seanmh-2d-game`. Preview port 4326. Global top ten via `/api/score/boxing` on the router Worker.
 
 ## Commands
 
@@ -18,8 +18,11 @@ npm run preview -- --port 4326
 - Controls: arrows or A/S/D, Space/J counter, P/Esc pause, R restart, M sound,
   four touch buttons, swipe and tap on the canvas, gamepad. Keep every input
   path working.
+- After a landed counter the same four inputs throw follow-ups (`canFollowUp()`,
+  `combos.ts`). No named combination may be a prefix of another. The Worker is
+  sent `counters + followUps`.
 - The look is a screen print in three inks (`render/inks.ts`). Gold means the
-  opening and perfect timing, nothing else. No large rotating patterns, no strobing.
+  opening (follow-ups included) and perfect timing, nothing else. No large rotating patterns, no strobing.
 - `body[data-mode]` picks the screen, CSS places `#stage`, the canvas fits into
   it. Hit-stop and slow motion live in `loop.ts` and never touch bout time.
 - Every bout must pass the Worker's `plausibleBoxingScore()`; `test/bot.test.mjs`

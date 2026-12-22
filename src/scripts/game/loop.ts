@@ -3,8 +3,12 @@ import { T } from "./tuning.ts";
 
 /** Real seconds the picture is held on an impact. Presentation only: no bout time passes. */
 export const HOLD = {
+  jab: 0.025,
+  crisp: 0.05,
   clean: 0.05,
   perfect: 0.11,
+  finisher: 0.1,
+  named: 0.15,
   hit: 0.09,
   knockdown: 0.2,
 } as const;
@@ -39,6 +43,9 @@ export class FightLoop {
 
   impact(event: CombatEvent): void {
     if (event.type === "counter") this.hold(HOLD[event.quality]);
+    if (event.type === "follow-up") {
+      this.hold(event.name ? HOLD.named : event.finish ? HOLD.finisher : event.quality === "perfect" ? HOLD.crisp : HOLD.jab);
+    }
     if (event.type === "hit") this.hold(HOLD.hit);
     if (event.type === "knockdown") {
       this.hold(HOLD.knockdown);

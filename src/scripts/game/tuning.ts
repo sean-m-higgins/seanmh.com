@@ -50,4 +50,32 @@ export const T = {
   // before the next one steps in. The bout clock is stopped throughout.
   KNOCKDOWN_COUNTERS: 10,
   KNOCKDOWN_SECONDS: 2.6,
+  // A landed counter leaves him open to follow-ups. The first has whatever is
+  // left of his recovery; each one that lands buys the time for the next.
+  // Nothing here changes a bout in which nobody follows up.
+  COMBO_LENGTH: 4,
+  // Punches leave no faster than this. Anything pressed sooner waits its turn.
+  COMBO_GAP: 0.14,
+  // The beat: seconds since the last punch at which the next lands crisp.
+  // Mashing always comes in ahead of it.
+  BEAT_MIN: 0.18,
+  BEAT_MAX: 0.29,
+  COMBO_WINDOW_SLOW: 0.46,
+  COMBO_WINDOW_FAST: 0.34,
+  COMBO_RECOVER: 0.55,
+  // A punch pressed this soon after he starts his next one was meant for the
+  // last exchange, unless it is the right answer to this one.
+  COMBO_LATE: 0.1,
+  // A counter and its follow-ups together can never score more than 600 a
+  // punch, which is what the Worker allows.
+  FOLLOW_UP_BASE: 50,
+  FINISHER_BASE: 100,
+  NAMED_BASE: 200,
+  // Kept small so that even flawless combinations lose to the late-bout drain.
+  FOLLOW_UP_GAIN: 1,
+  CRISP_GAIN: 2,
+  NAMED_GAIN: 4,
+  // Notches a finisher adds toward a knockdown.
+  FINISHER_DAMAGE: 1,
+  NAMED_DAMAGE: 2,
 } as const;

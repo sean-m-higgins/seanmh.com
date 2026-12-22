@@ -18,18 +18,28 @@ export const formatScore = (score: number): string => Math.round(score).toLocale
 type Tag = Extract<CombatEvent, { type: "hit" }>["reason"] | "";
 
 /**
- * What a first-timer needs to hear right now. Anyone with a score already knows.
+ * What a first-timer needs to hear right now. Anyone with a score already knows,
+ * except about combinations, which they are told of until they have landed a named one.
  * `tag` is why they were last hit, until they land one. Waiting for a solid arrow is
  * only taught after going early: at first the arrow is solid almost from the start.
  */
-export function hintFor(state: GameState, best: number, touch: boolean, tag: Tag = ""): string {
-  if (best > 0 || state.phase === "knockdown" || state.phase === "over") return "";
+export function hintFor(state: GameState, best: number, touch: boolean, tag: Tag = "", known = 0): string {
+  if (state.phase === "knockdown" || state.phase === "over") return "";
+  if (best > 0) return known > 0 ? "" : comboHint(state, touch, 1);
   if (state.counters === 0 && state.phase === "counter") return touch ? "The opening. Tap counter." : "The opening. Hit space.";
   if (tag === "early") return "Too soon. Go when the arrow turns solid.";
   if (state.counters === 0) return tag === "late" ? "Sooner. Move while the sign is red." : "Go the way the arrow points.";
+  if (known === 0 && state.counters >= 3) return comboHint(state, touch, 3);
   if (state.perfects === 0 && state.counters < 5) return "Better still: hit as the line burns down to the thick blocks.";
   if (state.counters < 8) return "The red rule is your clock. Counters wind it back.";
   return "";
+}
+
+/** Two lessons, each up long enough to be read between punches: that there is more to throw, then one worth learning. */
+function comboHint(state: GameState, touch: boolean, from: number): string {
+  if (state.counters < from || state.counters >= from + 12) return "";
+  if (state.followUps < 2) return touch ? "Counter lands? Keep punching. Any button." : "Counter lands? Keep punching. Space or any arrow.";
+  return touch ? "Now by name. After a counter: hook, over, punch." : "Now by name. After a counter: left, right, space.";
 }
 
 /** How the score sits against the best before it. */
@@ -80,6 +90,8 @@ export class Hud {
   private readonly still = window.matchMedia("(prefers-reduced-motion: reduce)");
   private introducing = false;
   private tag: Tag = "";
+  /** Named combinations this player has ever landed. */
+  private readonly known = new Set<string>();
   /** The last value written to each readout, so the DOM is only touched on a change. */
   private readonly shown = new Map<string, string | number | boolean>();
 
@@ -91,6 +103,14 @@ export class Hud {
   setMode(mode: Mode): void {
     if (mode === "paused") this.pause.showModal();
     else this.pause.close();
+  }
+
+  /** Ticks off the combinations this player has landed. */
+  setKnown(names: readonly string[]): void {
+    for (const name of names) {
+      this.known.add(name);
+      this.pause.querySelector<HTMLElement>(`[data-combo="${name}"]`)?.setAttribute("data-landed", "");
+    }
   }
 
   setMuted(muted: boolean): void {
@@ -110,7 +130,7 @@ export class Hud {
     if (this.changed("damage", state.damage)) {
       this.notches.forEach((notch, index) => notch.classList.toggle("landed", index < state.damage));
     }
-    const hint = hintFor(state, best, this.touch.matches, this.tag);
+    const hint = hintFor(state, best, this.touch.matches, this.tag, this.known.size);
     if (this.changed("hint", hint)) {
       this.hint.textContent = hint;
       this.hint.hidden = !hint;
@@ -124,6 +144,11 @@ export class Hud {
     }
   }
 
+  /** True while a strip is pasted along the bottom of the picture. */
+  stripUp(): boolean {
+    return !this.hint.hidden || "beat" in this.beat.dataset;
+  }
+
   event(event: CombatEvent, state: GameState): void {
     if (event.type === "counter") {
       this.tag = "";
@@ -131,6 +156,12 @@ export class Hud {
       if (event.quality === "perfect") this.call("them", "perfect", "Perfect", points);
       else this.call("them", "counter", points, "");
       if (!this.still.matches) this.chain.animate({ scale: [1.35, 1] }, { duration: 200, easing: "ease-out" });
+    } else if (event.type === "follow-up") {
+      const total = `+${formatScore(event.total)}`;
+      if (event.name) {
+        this.call("them", "named", event.name, total);
+        this.setKnown([event.name]);
+      } else this.call("them", event.quality === "perfect" ? "crisp" : "counter", total, event.finish ? `${T.COMBO_LENGTH + 1} punches` : "");
     } else if (event.type === "hit") {
       this.tag = event.reason;
       this.call("you", "hit", "Tagged", REASONS[event.reason]);
@@ -157,6 +188,7 @@ export class Hud {
       "over-counters": state.counters,
       "over-perfects": state.perfects,
       "over-chain": state.maxChain,
+      "over-combo": state.bestCombo,
       "over-hits": state.hits,
       "over-dropped": state.opponent,
     };
@@ -209,7 +241,7 @@ export class Hud {
   /** Puts up the first opponent's card while the house waits for the bell, with a first-timer's first lesson on it. */
   introduce(state: GameState, best: number): void {
     const { name, line } = opponentAt(state.opponent);
-    const hint = hintFor(state, best, this.touch.matches);
+    const hint = hintFor(state, best, this.touch.matches, "", this.known.size);
     this.setWood("beat-name", name, 4.2);
     byId("beat-line").textContent = hint || line;
     this.say.textContent = `First up, ${name}. ${hint}`;

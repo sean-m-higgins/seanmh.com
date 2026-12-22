@@ -1,8 +1,8 @@
-import { bellRung, type AttackKind, type CombatEvent, type Defense, type GameState } from "../combat.ts";
+import { bellRung, type Action, type AttackKind, type CombatEvent, type Defense, type GameState } from "../combat.ts";
 import { T } from "../tuning.ts";
 import { OPPONENTS, PLAYER, THEIRS, type Fighter } from "./cast.ts";
 import { FigureInk } from "./fighter-ink.ts";
-import { CONTACT, createMoves, EXTENSION, JOLT, LANDING, WOUND, type Blow, type Moves } from "./fighter-moves.ts";
+import { CONTACT, createMoves, EXTENSION, JOLT, LANDING, LEAD, WOUND, type Blow, type Moves } from "./fighter-moves.ts";
 import type { Inks } from "./inks.ts";
 import {
   blendPose, clamp, createJoints, easeInOut, mix, POSE_KEYS, REST, samplePose, settleFactor, solve, stepSpring,
@@ -385,14 +385,22 @@ const ANSWERS: Record<Defense, { clean: readonly Blow[]; perfect: readonly Blow[
   duck: { clean: ["body", "cross"], perfect: ["uppercut", "overhand"] },
 };
 
+/**
+ * What a follow-up is, by the control that throws it. Two of a kind change hands,
+ * so a pair of straights is a one-two and a pair to the body is a dig and a rip.
+ */
+const FOLLOW_UPS: Record<Action, readonly [Blow, Blow]> = {
+  counter: ["jab", "cross"], left: ["hook", "hook"], right: ["overhand", "overhand"], duck: ["dig", "body"],
+};
+
 /** Where a punch goes when it finds nobody: short of the head, or over it, with air between. */
 const MISS: Point = { x: 412, y: 242 };
 const MISS_OVER_SHOULDER: Point = { x: 384, y: 238 };
 
-const SPOT = { cross: "face", hook: "face", body: "ribs", uppercut: "chin", overhand: "temple" } as const;
+const SPOT = { jab: "face", cross: "face", hook: "face", dig: "ribs", body: "ribs", uppercut: "chin", overhand: "temple" } as const;
 /** Where the middle of the glove sits relative to the spot it is pressed into. */
 const APPROACH: Record<Blow, Point> = {
-  cross: { x: -1, y: 0 }, hook: { x: -0.9, y: -0.1 }, body: { x: -0.9, y: 0.2 }, uppercut: { x: -0.75, y: 0.3 }, overhand: { x: -0.45, y: -0.6 },
+  jab: { x: -1, y: 0 }, cross: { x: -1, y: 0 }, hook: { x: -0.9, y: -0.1 }, dig: { x: -0.9, y: 0.1 }, body: { x: -0.9, y: 0.2 }, uppercut: { x: -0.75, y: 0.3 }, overhand: { x: -0.45, y: -0.6 },
 };
 
 export function createFighters(reducedMotion: boolean): Fighters {
@@ -405,6 +413,7 @@ export function createFighters(reducedMotion: boolean): Fighters {
   const landed: Point = { x: 610, y: 330 };
   const scratch: Point = { x: 0, y: 0 };
   let lastBlow: Blow | null = null;
+  let lastPunch: readonly Key[] | null = null;
   let stance: Defense = "right";
   let lastTime = 0;
   /** Punch clock of the opponent; see WOUND. */
@@ -442,9 +451,19 @@ export function createFighters(reducedMotion: boolean): Fighters {
     for (let i = 0; i < steps; i++) figure.advance(seconds / steps, heat, 0);
   }
 
+  function followUp(punch: Action, finish: boolean, heavy: boolean, state: GameState): void {
+    const [first, second] = FOLLOW_UPS[punch];
+    const blow = finish && punch === "counter" ? "uppercut" : first === lastBlow ? second : first;
+    land(blow, finish ? player.moves.counter : player.moves.followUp, heavy, state);
+  }
+
   function counter(quality: "clean" | "perfect", state: GameState): void {
     const answers = ANSWERS[stance][quality];
     const blow = answers[0] === lastBlow || (quality === "clean" && state.counters % 3 === 0) ? answers[1] : answers[0];
+    land(blow, player.moves.counter, quality === "perfect", state);
+  }
+
+  function land(blow: Blow, moves: Record<Blow, readonly Key[]>, heavy: boolean, state: GameState): void {
     lastBlow = blow;
     opponent.spot(SPOT[blow], landed);
     const from = APPROACH[blow];
@@ -453,20 +472,21 @@ export function createFighters(reducedMotion: boolean): Fighters {
     opponentInFront = false;
     punching = false;
     player.extension = EXTENSION[blow];
-    player.play(player.moves.counter[blow], CONTACT);
+    player.play(moves[blow], CONTACT);
+    lastPunch = moves[blow];
     // A hair past the contact key, so rounding can never leave it one drawing short.
     snap(player, CONTACT + 0.001, state.heat);
-    opponent.play(opponent.moves.recoil[blow], quality === "perfect" ? 0.14 : 0.16);
+    opponent.play(opponent.moves.recoil[blow], heavy ? 0.14 : 0.16);
     opponent.dropArms();
-    opponent.impact = blow === "body" ? 0 : 1;
+    opponent.impact = SPOT[blow] === "ribs" ? 0 : 1;
     opponent.jolt = JOLT[blow];
   }
 
   function playerSmear(): Hand | null {
     const { track, time, moves } = player;
     if (track === moves.whiff) return "far";
-    if (time > 0.2 || !lastBlow || track !== moves.counter[lastBlow]) return null;
-    return lastBlow === "hook" ? "far" : "near";
+    if (time > 0.2 || !lastBlow || track !== lastPunch) return null;
+    return LEAD.has(lastBlow) ? "far" : "near";
   }
 
   function takeHit(state: GameState): void {
@@ -496,6 +516,9 @@ export function createFighters(reducedMotion: boolean): Fighters {
           break;
         case "counter":
           counter(event.quality, state);
+          break;
+        case "follow-up":
+          followUp(event.punch, event.finish, event.quality === "perfect" || event.name !== null, state);
           break;
         case "hit":
           takeHit(state);

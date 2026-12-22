@@ -28,6 +28,8 @@ export interface Actor {
 
 export interface FightScene {
   setMode(mode: Mode): void;
+  /** Has the photographers keep down while the page covers the apron they lean on. */
+  clearApron(covered: boolean): void;
   handle(event: CombatEvent, state: GameState): void;
   /**
    * `dt` is real seconds, for shake, particles and the press. `actorDt` is the

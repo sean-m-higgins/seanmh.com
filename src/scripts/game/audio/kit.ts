@@ -202,6 +202,17 @@ export function cleanHit(mix: Mix): void {
   hiss(mix, out, at + 0.008, { type: "lowpass", from: 620 }, { peak: 0.28, attack: 0.006, decay: 0.16 });
 }
 
+/** One punch of a combination: shorter and drier than a counter, with a bar that climbs a step each time. */
+export function comboHit(mix: Mix, pitch: number, crisp: boolean, low: boolean): void {
+  const { now: at, hits: out } = mix;
+  const hz = midiToHz(pitch);
+  hiss(mix, out, at, { from: vary(low ? 900 : 2300, 0.12), q: 0.7 }, { peak: vary(1.2), decay: 0.05 });
+  tone(mix, out, at, { from: vary(low ? 120 : 175), to: 56, glide: 0.06 }, { peak: low ? 0.6 : 0.42, decay: 0.14 });
+  tone(mix, out, at, { type: "triangle", from: vary(290), to: 130, glide: 0.04 }, { peak: 0.26, decay: 0.07 });
+  tone(mix, out, at, { from: hz }, { peak: crisp ? 0.26 : 0.1, attack: 0.002, decay: crisp ? 0.5 : 0.2 });
+  if (crisp) tone(mix, out, at, { from: hz * 4 }, { peak: 0.06, decay: 0.1 });
+}
+
 /** The same punch landing flush: a harder crack, more floor, and a struck bar that rings the chain. */
 export function perfectHit(mix: Mix, pitch: number): void {
   const { now: at, hits: out } = mix;

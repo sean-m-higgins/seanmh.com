@@ -55,13 +55,17 @@ export async function numberIn(locator: Locator): Promise<number> {
 let fights = 0;
 
 /**
- * Plays with real input until `counters` have landed. The page reports each cue
+ * Plays with real input until the score has gone up `counters` times, throwing
+ * `follow` after every counter. The page reports each cue
  * the moment #stage publishes it, because an opening is a third of a second
  * long and asking for it from out here would spend most of that.
  */
-export async function fight(page: Page, counters: number, answer: (move: Move) => Promise<void>): Promise<void> {
+export async function fight(page: Page, counters: number, answer: (move: Move) => Promise<void>, follow: readonly Move[] = []): Promise<void> {
   const report = `cue${fights++}`;
-  await page.exposeBinding(report, (_source, move: Move) => answer(move));
+  await page.exposeBinding(report, async (_source, cue: Move | "combo") => {
+    if (cue !== "combo") return answer(cue);
+    for (const move of follow) await answer(move);
+  });
   await page.evaluate(({ report, counters }) => new Promise<void>((resolve, reject) => {
     const stage = document.getElementById("stage")!;
     const score = document.getElementById("hud-score")!;

@@ -1,6 +1,13 @@
 ---
 import Arrow from "./Arrow.astro";
+import { COMBINATIONS } from "../scripts/game/combos.ts";
 import { woodStyle } from "../scripts/game/wood-type.ts";
+const KEY = {
+  left: { to: "left", key: "left", touch: "hook" },
+  right: { to: "right", key: "right", touch: "over" },
+  duck: { to: "down", key: "down", touch: "body" },
+  counter: { to: null, key: "space", touch: "punch" },
+} as const;
 ---
 
 {/* closedby="none": Escape already means "back to the bout" to the game itself. */}
@@ -13,6 +20,21 @@ import { woodStyle } from "../scripts/game/wood-type.ts";
     <button id="quit-btn" type="button" class="block-btn block-btn--line">Quit</button>
     <button id="pause-sound" type="button" class="block-btn block-btn--line">Sound <span class="on">on</span><span class="off">off</span></button>
   </div>
+  <section class="combos" aria-labelledby="combos-heading">
+    <h3 id="combos-heading">After a counter, by name</h3>
+    <ul>
+      {COMBINATIONS.map(({ name, punches }) => (
+        <li data-combo={name}>
+          <b>{name}</b>
+          <span class="for-keys">{punches.map((punch) => {
+            const { to, key } = KEY[punch];
+            return <kbd>{to ? <><Arrow to={to} /><span class="sr-only">{key} </span></> : key}</kbd>;
+          })}</span>
+          <span class="for-touch">{punches.map((punch) => KEY[punch].touch).join(", ")}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
   <div class="for-keys"><dl>
     <div><dt><kbd><Arrow to="left" /><span class="sr-only">Left arrow</span></kbd><kbd><Arrow to="right" /><span class="sr-only">Right arrow</span></kbd></dt><dd>slip</dd></div>
     <div><dt><kbd><Arrow to="down" /><span class="sr-only">Down arrow</span></kbd></dt><dd>duck</dd></div>
@@ -64,6 +86,15 @@ import { woodStyle } from "../scripts/game/wood-type.ts";
     font: 700 0.8125rem/1 var(--font-mono);
   }
   #screen-pause kbd .arrow { width: 0.9rem; height: 0.9rem; }
+  .combos { border-top: 4px solid var(--cream); padding-top: 0.6rem; }
+  .combos h3 { font: 400 1.5rem/1 var(--font-display); text-transform: uppercase; color: var(--cream); }
+  .combos ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 1.25rem; margin-top: 0.6rem; }
+  .combos li { display: grid; align-content: start; gap: 0.25rem; min-width: 0; }
+  .combos b { font: 400 1.25rem/1 var(--font-display); text-transform: uppercase; color: var(--cream-2); }
+  /* Landed once, inked for good. */
+  .combos [data-landed] b { color: var(--accent-hot, #f06a55); }
+  .combos [data-landed] b::after { content: " landed"; font: 500 0.75rem/1 var(--font-mono); text-transform: none; color: var(--cream-2); }
+  .combos span.for-keys { display: flex; flex-wrap: wrap; gap: 0.2rem; }
   @media (max-width: 480px) { #screen-pause dl { grid-template-columns: repeat(2, auto); justify-content: start; column-gap: 2rem; } }
 </style>
 

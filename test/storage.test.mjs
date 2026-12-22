@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { load, loadMuted, saveMuted, saveRun, setInitials } from '../src/scripts/game/storage.ts';
+import { load, loadMuted, saveCombo, saveMuted, saveRun, setInitials } from '../src/scripts/game/storage.ts';
 
 function installStorage(initial = {}) {
   const values = new Map(Object.entries(initial));
@@ -61,7 +61,7 @@ test('mute preference persists and storage errors degrade safely', () => {
 });
 
 const KEY = 'seanmh:e-2d-game:counter:v1';
-const EMPTY = { best: 0, dailyBest: 0, runs: [], initials: '' };
+const EMPTY = { best: 0, dailyBest: 0, runs: [], initials: '', combos: [] };
 const withoutDate = ({ dailyDate, ...rest }) => rest;
 
 test('a record that is not a record is treated as empty', () => {
@@ -93,6 +93,15 @@ test('damaged fields are dropped one at a time and the sound ones kept', () => {
   }
   save({ dailyBest: 'NaN', dailyDate: 20261222 });
   assert.equal(load().dailyBest, 0);
+});
+
+test('landed combinations are remembered once, in card order, and unknown ones are dropped', () => {
+  installStorage({ [KEY]: JSON.stringify({ best: 900, combos: ['Rollback', 'Nonsense', 7] }) });
+  assert.deepEqual(load().combos, ['Rollback']);
+  saveCombo('Hotfix');
+  saveCombo('Hotfix');
+  assert.deepEqual(load().combos, ['Hotfix', 'Rollback']);
+  assert.equal(load().best, 900, 'a record from before combinations keeps its best');
 });
 
 test('a new best can be set on top of a damaged one', () => {

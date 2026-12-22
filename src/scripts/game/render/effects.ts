@@ -134,6 +134,9 @@ export function createEffects(inks: Inks, reducedMotion: boolean): Effects {
       if (event.type === "counter") {
         const perfect = event.quality === "perfect";
         impact(contact, 1, perfect ? "gold" : "red", perfect ? 1.35 : 1);
+      } else if (event.type === "follow-up") {
+        const crisp = event.quality === "perfect";
+        impact(contact, 1, crisp ? "gold" : "red", event.name ? 1.5 : event.finish ? 1.2 : crisp ? 0.95 : 0.8);
       } else if (event.type === "hit") {
         impact(contact, -1, "red", 1.15);
       } else if (event.type === "dodge") {

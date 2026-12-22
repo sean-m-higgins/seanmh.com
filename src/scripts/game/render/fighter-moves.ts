@@ -7,15 +7,17 @@ import { easeIn, easeInOut, easeOut, easeOver, linear, REST, type Ease, type Key
  * their own posture. Leaving any pose for any move is smoothed by fighters.ts,
  * so a track may start straight on its first strong drawing.
  */
-export type Blow = "cross" | "hook" | "body" | "uppercut" | "overhand";
+export type Blow = "jab" | "cross" | "hook" | "dig" | "body" | "uppercut" | "overhand";
+/** Thrown with the lead hand, which is the far one. */
+export const LEAD: ReadonlySet<Blow> = new Set<Blow>(["jab", "hook", "dig"]);
 /**
  * The least of the arm's length each blow may land with. The contact drawing is
  * held on screen, so the arms stay long enough to leave both faces clear; only
  * the uppercut is meant to be bent.
  */
-export const EXTENSION: Record<Blow, number> = { cross: 0.92, hook: 0.8, body: 0.86, uppercut: 0.7, overhand: 0.95 };
+export const EXTENSION: Record<Blow, number> = { jab: 0.94, cross: 0.92, hook: 0.8, dig: 0.8, body: 0.86, uppercut: 0.7, overhand: 0.95 };
 /** How far the head is already turned in the contact drawing itself, in radians of nod. */
-export const JOLT: Record<Blow, number> = { cross: -0.15, hook: 0.1, body: 0, uppercut: -0.5, overhand: -0.15 };
+export const JOLT: Record<Blow, number> = { jab: -0.12, cross: -0.15, hook: 0.1, dig: 0, body: 0, uppercut: -0.5, overhand: -0.15 };
 type Step = readonly [at: number, change: Partial<Pose>, ease?: Ease];
 
 /** Seconds from the bell of a counter to its contact drawing. */
@@ -87,6 +89,18 @@ const DODGE: Record<Defense, Partial<Pose>> = {
 
 const HOME: Step = [0.44, {}, easeInOut];
 const COUNTER: Record<Blow, readonly Step[]> = {
+  jab: [
+    [0, { hipX: 14, hipY: 26, lean: 0.3, yaw: 0.9, nearX: 26, nearY: -6, farX: 70, farY: 4, footF: 60, heelR: 0.6 }],
+    [CONTACT, { hipX: 26, hipY: 24, pelvis: 1, lean: 0.36, bow: 0, yaw: 1.4, nod: -0.06, farAim: 1, farElbow: 0.3, headX: -4, nearX: 22, nearY: -4, footF: 74, heelR: 0.8, mouth: 0.4 }, easeOut],
+    [0.13, { hipX: 30, hipY: 24, pelvis: 1.1, lean: 0.38, yaw: 1.5, farX: 138, farY: -14, farElbow: 0.3, nearX: 20, nearY: -4, footF: 76, heelR: 0.85, mouth: 0.4 }, easeOut],
+    HOME,
+  ],
+  dig: [
+    [0, { hipX: 16, hipY: 60, lean: 0.5, yaw: 0.4, farX: 66, farY: 58, farElbow: 0.4, nearX: 24, nearY: -8, footF: 64, heelR: 0.6 }],
+    [CONTACT, { hipX: 26, hipY: 62, pelvis: 1.4, lean: 0.5, bow: 8, yaw: 1.45, nod: -0.34, farAim: 1, farElbow: 0.8, nearX: 14, nearY: -10, footF: 68, heelF: 0.45, heelR: 0.5, mouth: 0.6 }, easeOut],
+    [0.13, { hipX: 32, hipY: 56, pelvis: 1.5, lean: 0.42, yaw: 1.8, nod: -0.3, farX: 96, farY: 30, farElbow: 0.8, nearX: 10, nearY: -8, footF: 68, heelF: 0.55, heelR: 0.5, mouth: 0.6 }, easeOut],
+    HOME,
+  ],
   cross: [
     [0, { hipX: 10, hipY: 30, lean: 0.34, yaw: 0.3, nearX: 40, nearY: -8, footF: 60, heelR: 0.7 }],
     [CONTACT, { hipX: 36, hipY: 24, pelvis: 0, lean: 0.46, bow: 0, yaw: -0.8, nod: -0.08, nearAim: 1, nearElbow: 0.35, headX: -6, farX: 28, farY: 20, footF: 72, heelR: 0.95, mouth: 0.5 }, easeOut],
@@ -119,8 +133,24 @@ const COUNTER: Record<Blow, readonly Step[]> = {
   ],
 };
 
+/** Weight forward and hands loaded: where a man stays while he still means to punch. */
+const PRESSING: Partial<Pose> = {
+  hipX: 26, hipY: 38, lean: 0.4, bow: 6, yaw: 0.6, nod: -0.16, nearX: 26, nearY: 10, farX: 58, farY: 2, footF: 66, heelR: 0.7, mouth: 0.4,
+};
+/** The same punch in the middle of a combination: out, and back only as far as it takes to throw the next. */
+const quick = ([load, contact, through]: readonly Step[]): readonly Step[] =>
+  [load, contact, [0.1, through[1], through[2]], [0.21, PRESSING, easeInOut], [0.34, PRESSING], [0.6, {}, easeInOut]];
+
 /** What each blow does to the one it lands on, once the contact drawing lets go. */
 const RECOIL: Record<Blow, Partial<Pose>> = {
+  jab: {
+    hipX: 0, hipY: 16, lean: -0.22, bow: -4, yaw: 1.1, nod: -0.42, nearX: 14, nearY: 36, farX: 60, farY: 32,
+    footR: -66, heelF: -0.15, mouth: 1, wince: 1,
+  },
+  dig: {
+    hipX: -22, hipY: 40, pelvis: 0.3, lean: 0.52, bow: 30, yaw: 0.2, nod: 0.4, nearX: 32, nearY: 56, farX: 30, farY: 50,
+    footR: -60, footF: 38, heelR: 0.6, mouth: 1, wince: 1,
+  },
   cross: {
     hipX: -4, hipY: 18, lean: -0.34, bow: -10, yaw: 1.35, nod: -0.55, nearX: 10, nearY: 34, farX: 66, farY: 26,
     footR: -74, heelF: -0.3, mouth: 1, wince: 1,
@@ -231,6 +261,7 @@ export function createMoves(stance: Partial<Pose>) {
     punch: cutTracks(guard, PUNCH),
     dodge: cutTracks(guard, { left: [[0, DODGE.left]], right: [[0, DODGE.right]], duck: [[0, DODGE.duck]] }),
     counter: cutTracks(guard, COUNTER),
+    followUp: cutTracks(guard, Object.fromEntries(Object.entries(COUNTER).map(([blow, steps]) => [blow, quick(steps)])) as Record<Blow, readonly Step[]>),
     recoil: each(RECOIL, 0.13, 0.44),
     taken: each(TAKEN, 0.24, 0.64),
     whiff: track(WHIFF),

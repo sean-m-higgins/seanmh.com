@@ -1,3 +1,4 @@
+import { COMBINATIONS } from "./combos.ts";
 import { todayString } from "./rng.ts";
 
 const KEY = "seanmh:e-2d-game:counter:v1";
@@ -10,10 +11,12 @@ export interface Saved {
   dailyDate: string;
   runs: number[];
   initials: string;
+  /** Named combinations this player has landed. */
+  combos: string[];
 }
 
 function empty(): Saved {
-  return { best: 0, dailyBest: 0, dailyDate: todayString(), runs: [], initials: "" };
+  return { best: 0, dailyBest: 0, dailyDate: todayString(), runs: [], initials: "", combos: [] };
 }
 
 // Nothing a real bout can produce comes near this, so a bigger number is damage or tampering.
@@ -31,6 +34,7 @@ function clean(data: unknown): Saved {
   if (from.dailyDate === saved.dailyDate && isScore(from.dailyBest)) saved.dailyBest = from.dailyBest;
   if (Array.isArray(from.runs)) saved.runs = from.runs.filter(isScore).slice(0, RUNS_KEPT);
   if (typeof from.initials === "string" && /^[A-Z0-9]{1,3}$/.test(from.initials)) saved.initials = from.initials;
+  if (Array.isArray(from.combos)) saved.combos = COMBINATIONS.map(({ name }) => name).filter((name) => (from.combos as unknown[]).includes(name));
   return saved;
 }
 
@@ -50,6 +54,14 @@ export function saveRun(score: number) {
   data.runs = [score, ...data.runs].slice(0, RUNS_KEPT);
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* optional */ }
   return { best: data.best, prevBest, dailyBest: data.dailyBest, isNewBest: score > prevBest };
+}
+
+/** Remembers a combination the first time it is landed. */
+export function saveCombo(name: string): void {
+  const data = load();
+  if (data.combos.includes(name)) return;
+  data.combos.push(name);
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* optional */ }
 }
 
 export function getInitials(): string { return load().initials; }

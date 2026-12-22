@@ -1,6 +1,6 @@
 import { FightAudio } from "./audio/index.ts";
 import { createBot, type BotSkill } from "./bot.ts";
-import { bellRung, defenseIsOpen, newBout, stepCombat, type Action, type CombatEvent, type GameState } from "./combat.ts";
+import { bellRung, canFollowUp, defenseIsOpen, newBout, stepCombat, type Action, type CombatEvent, type GameState } from "./combat.ts";
 import { Hud } from "./hud.ts";
 import { createInput } from "./input.ts";
 import { showLeaderboard } from "./leaderboard.ts";
@@ -8,11 +8,11 @@ import { FightLoop, MAX_FRAME } from "./loop.ts";
 import { createScene } from "./render/scene.ts";
 import type { FightScene, Mode } from "./render/world.ts";
 import { hashSeed, mulberry32, todayString } from "./rng.ts";
-import { load, saveRun } from "./storage.ts";
+import { load, saveCombo, saveRun } from "./storage.ts";
 import { T } from "./tuning.ts";
 
 /** The house fighter on the title: good enough to be worth watching, not flawless. */
-const HOUSE_FIGHTER: BotSkill = { reaction: 0.3, spread: 0.06, errorRate: 0.05 };
+const HOUSE_FIGHTER: BotSkill = { reaction: 0.3, spread: 0.06, errorRate: 0.05, combos: 0.7 };
 
 /**
  * Before the first bell of a visit there is time to look around and read the first
@@ -116,7 +116,9 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
   function startBout(): void {
     boutNumber++;
     newFight(`${todayString()}:${boutNumber}`);
-    best = load().best;
+    const saved = load();
+    best = saved.best;
+    hud.setKnown(saved.combos);
     setMode("bout");
     loop.hold(boutNumber === 1 ? FIRST_BELL_HOLD : REMATCH_HOLD);
     if (boutNumber === 1) hud.introduce(state, best);
@@ -150,7 +152,8 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
     hud.showOver({ state, ...result });
     void showLeaderboard(state.score, {
       dur: Math.round(state.time),
-      counters: state.counters,
+      // The board counts every punch that scored.
+      counters: state.counters + state.followUps,
       maxChain: state.maxChain,
       hits: state.hits,
     });
@@ -164,9 +167,11 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
     audio.event(event, state);
     // Saved at the bell, not with the card: R or a closed tab may come first.
     if (event.type === "over") outcome = saveRun(state.score);
+    if (event.type === "follow-up" && event.name) saveCombo(event.name);
     if (event.type === "hit") input.buzz(45);
     else if (event.type === "knockdown") input.buzz([30, 40, 90]);
     else if (event.type === "counter") input.buzz(event.quality === "perfect" ? 22 : 12);
+    else if (event.type === "follow-up") input.buzz(event.finish ? 30 : 10);
   }
 
   function step(): void {
@@ -191,6 +196,7 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
     if (mode === "bout") {
       showCue();
       hud.update(state, best);
+      scene.clearApron(hud.stripUp());
       // The bell is the end of the wait, not the start of it.
       if (bellRung(state)) audio.update(state);
     }
@@ -204,7 +210,8 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
   /** Puts the right answer on the page while there is one, so CSS can light the matching control. */
   function showCue(): void {
     if (!stage) return;
-    const cue = !bellRung(state) ? "" : defenseIsOpen(state) ? state.attack.defense : state.phase === "counter" ? "counter" : "";
+    const cue = !bellRung(state) ? "" : defenseIsOpen(state) ? state.attack.defense : state.phase === "counter" ? "counter"
+      : canFollowUp(state) ? "combo" : "";
     if (stage.dataset.cue !== cue) stage.dataset.cue = cue;
   }
 

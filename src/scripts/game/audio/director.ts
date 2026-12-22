@@ -82,6 +82,18 @@ export class Director {
           kit.cleanHit(mix);
         }
         break;
+      case "follow-up": {
+        const pitch = band.key + 36 + chainStep(state.combo.length + 1);
+        mix.dip(event.finish ? 0.45 : 0.7);
+        if (event.finish) kit.perfectHit(mix, pitch);
+        else kit.comboHit(mix, pitch, event.quality === "perfect", event.punch === "duck");
+        if (event.name) {
+          this.answer();
+          this.play({ instrument: "crash", at: 0, velocity: 0.8, pitches: [], length: 0 }, mix.now);
+        }
+        if (event.finish) crowd.cheer(event.name ? 1.1 : 0.6, 0.05, 0.5);
+        break;
+      }
       case "hit":
         this.dropPunch();
         mix.dip(0.3);

@@ -134,7 +134,7 @@ test("the scripts fit the budget and nothing comes from another origin", async (
   const bytes = (await Promise.all(scripts)).reduce((sum, body) => sum + gzipSync(body).length, 0);
   console.log(`game scripts: ${(bytes / 1024).toFixed(1)} KB gzipped`);
   expect(bytes).toBeGreaterThan(5 * 1024);
-  expect(bytes).toBeLessThanOrEqual(45 * 1024);
+  expect(bytes).toBeLessThanOrEqual(48 * 1024);
   expect(foreign).toEqual([]);
 });
 

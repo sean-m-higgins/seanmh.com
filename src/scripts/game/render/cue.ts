@@ -1,4 +1,4 @@
-import { bellRung, defenseIsOpen, defenseWindow, type CombatEvent, type Defense, type GameState } from "../combat.ts";
+import { bellRung, canFollowUp, defenseIsOpen, defenseWindow, type CombatEvent, type Defense, type GameState } from "../combat.ts";
 import { T } from "../tuning.ts";
 import type { Inks } from "./inks.ts";
 import { displayFace } from "./lettering.ts";
@@ -36,6 +36,9 @@ const ARROW_LEFT = [-92, 1, -31, -53, -33, -26, 84, -28, 86, 27, -32, 26, -30, 5
 const ARROW_RIGHT = [92, 1, 31, -53, 33, -26, -84, -28, -86, 27, 32, 26, 30, 55];
 const ARROW_DOWN = [1, 53, -78, -4, -40, -5, -41, -52, 42, -53, 40, -5, 79, -3];
 const ARROWS: Record<Defense, readonly number[]> = { left: ARROW_LEFT, right: ARROW_RIGHT, duck: ARROW_DOWN };
+/** Where the punches of a combination are set on its card, and how big. */
+const SLOT = 50;
+const GLYPH = 0.25;
 const SLAB = [-122, -48, 119, -52, 124, 46, -117, 50];
 
 const easeOut = (t: number) => 1 - (1 - Math.min(1, t)) ** 3;
@@ -45,6 +48,7 @@ export function createCue(inks: Inks, reducedMotion: boolean): Cue {
   let sinceAttack = 1;
   let sinceOpen = 1;
   let sincePerfect = 1;
+  let sincePunch = 1;
   let wasOpen = false;
   let wasPerfect = false;
 
@@ -162,14 +166,54 @@ export function createCue(inks: Inks, reducedMotion: boolean): Cue {
     context.restore();
   }
 
+  /** The combination so far, one mark a punch, and the time left to add to it. The thick part is the beat. */
+  function drawCombo(context: CanvasRenderingContext2D, state: GameState): void {
+    const pop = reducedMotion ? 1 : 1 + POP * (1 - easeOut(sincePunch / POP_SECONDS));
+    context.save();
+    context.translate(CENTRE_X, SIGN_Y);
+    context.rotate(-0.03);
+    context.scale(pop, pop);
+    context.fillStyle = inks("key");
+    context.save();
+    context.scale(1.07, 1.12);
+    trace(context, SLAB);
+    context.fill();
+    context.restore();
+    context.fillStyle = inks("gold");
+    trace(context, SLAB);
+    context.fill();
+    for (let slot = 0; slot < T.COMBO_LENGTH; slot++) {
+      const punch = state.combo[slot];
+      context.save();
+      context.translate((slot - (T.COMBO_LENGTH - 1) / 2) * SLOT, -14);
+      context.fillStyle = inks("key", punch ? 1 : 0.35);
+      if (punch && punch !== "counter") {
+        context.scale(GLYPH, GLYPH);
+        trace(context, ARROWS[punch]);
+      } else {
+        // A straight is a glove coming at you.
+        context.beginPath();
+        context.arc(0, 0, punch ? 17 : 7, 0, Math.PI * 2);
+      }
+      context.fill();
+      context.restore();
+    }
+    context.translate(0, 31);
+    const beat = (since: number) => Math.max(0, state.phaseDuration - since);
+    fuse(context, state.phaseTime, COUNTER_BURN, beat(T.BEAT_MAX), beat(T.BEAT_MIN), inks("key"), inks("gold", 0.45));
+    context.restore();
+  }
+
   return {
     handle(event) {
+      if (event.type === "counter" || event.type === "follow-up") sincePunch = 0;
       if (event.type === "attack") sinceAttack = 0;
     },
     update(dt, state) {
       sinceAttack += dt;
       sinceOpen += dt;
       sincePerfect += dt;
+      sincePunch += dt;
       if (!bellRung(state)) sinceAttack = 0;
       const open = state.phase === "counter" || (bellRung(state) && defenseIsOpen(state));
       const perfect = state.phase === "counter" && state.phaseTime >= T.PERFECT_MIN && state.phaseTime <= T.PERFECT_MAX;
@@ -182,6 +226,7 @@ export function createCue(inks: Inks, reducedMotion: boolean): Cue {
       if (!bellRung(state)) return;
       if (state.phase === "telegraph") drawDefense(context, state);
       else if (state.phase === "counter") drawOpening(context, state);
+      else if (canFollowUp(state)) drawCombo(context, state);
     },
   };
 }

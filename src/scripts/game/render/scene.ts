@@ -1,4 +1,4 @@
-import type { Defense, GameState } from "../combat.ts";
+import { canFollowUp, type Defense, type GameState } from "../combat.ts";
 import { T } from "../tuning.ts";
 import { createArena } from "./arena.ts";
 import { createCue } from "./cue.ts";
@@ -183,6 +183,7 @@ export function createScene(canvas: HTMLCanvasElement, reducedMotion: boolean): 
       // The stage moves with body[data-mode], which may only change after this call.
       requestAnimationFrame(measure);
     },
+    clearApron: arena.clearApron,
     handle(event, state) {
       fighters.handle(event, state);
       arena.handle(event);
@@ -197,6 +198,13 @@ export function createScene(canvas: HTMLCanvasElement, reducedMotion: boolean): 
         panY.velocity -= 160 * force * reach;
         zoom.velocity += 0.7 * force * reach;
         slip.velocity += 130 * force;
+      } else if (event.type === "follow-up") {
+        const force = event.name ? 1.7 : event.finish ? 1.3 : event.quality === "perfect" ? 0.8 : 0.55;
+        // Up with the head shots, down with the body.
+        panX.velocity += 340 * force * reach;
+        panY.velocity += (event.punch === "duck" ? 190 : -130) * force * reach;
+        zoom.velocity += 0.6 * force * reach;
+        slip.velocity += 120 * force;
       } else if (event.type === "hit") {
         panX.velocity -= 620 * reach;
         panY.velocity += 260 * reach;
@@ -214,7 +222,7 @@ export function createScene(canvas: HTMLCanvasElement, reducedMotion: boolean): 
 
       const opening = state.phase === "counter";
       // The house also goes dark when nobody is fighting.
-      const light = opening || mode === "over" || mode === "paused" ? 1 : 0;
+      const light = opening || canFollowUp(state) || mode === "over" || mode === "paused" ? 1 : 0;
       if (reducedMotion) {
         focus.value = light;
         return;
@@ -236,7 +244,9 @@ export function createScene(canvas: HTMLCanvasElement, reducedMotion: boolean): 
         const [leanX, leanY] = opening ? LEAN[state.attack.defense] : LEVEL;
         settle(panX, leanX * room, 260, 17, dt);
         settle(panY, leanY * room, 260, 17, dt);
-        settle(zoom, opening ? 1 + 0.05 * room : 1, 120, 16, dt);
+        // Every punch of a combination draws the house a little closer.
+        const closer = opening ? 0.05 : canFollowUp(state) ? 0.03 * state.combo.length : 0;
+        settle(zoom, 1 + closer * room, 120, 16, dt);
       }
       settle(slip, 0, 420, 16, dt);
       settle(focus, light, 220, 30, dt);

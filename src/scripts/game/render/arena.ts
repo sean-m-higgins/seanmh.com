@@ -14,6 +14,7 @@ export interface Arena {
   prepare(pixelScale: number): void;
   update(dt: number, state: GameState): void;
   handle(event: CombatEvent): void;
+  clearApron(covered: boolean): void;
   drawBack(context: Context, useLayer: UseLayer): void;
   drawFront(context: Context, useLayer: UseLayer): void;
 }
@@ -23,6 +24,8 @@ const CENTRE = WORLD.width / 2;
 /** The ring floor, a trapezoid seen from a ringside seat. */
 const RING = { backY: 468, frontY: 578, backLeft: 118, backRight: 882, frontLeft: -60, frontRight: 1060 };
 const APRON_BOTTOM = 700;
+/** How far a photographer drops to be out of the picture. */
+const DUCK = 130;
 const ROPE_Y = [306, 361, 416];
 const POST_TOP = 284;
 /** The corner posts on our side stand out past the frame; only wide screens see them. */
@@ -76,6 +79,8 @@ function createRope() {
 export function createArena(inks: Inks, light: HouseLight, reducedMotion: boolean): Arena {
   let strips: { row: (typeof ROWS)[number]; seated: ImageBitmap[]; cheering: ImageBitmap | null }[] = [];
   let cutAt = 0;
+  let apronCovered = false;
+  let ducked = 0;
   let clock = 0;
   let heat = 0;
   let cheer = 0;
@@ -268,6 +273,7 @@ export function createArena(inks: Inks, light: HouseLight, reducedMotion: boolea
     },
     update(dt, state) {
       if (reducedMotion) return;
+      ducked += (Number(apronCovered) - ducked) * Math.min(1, dt * 14);
       clock += dt;
       heat += (state.heat - heat) * Math.min(1, dt * 2);
       if (state.phase !== "knockdown") cheerTarget = Math.max(0, heat - 0.55) * 0.5;
@@ -288,8 +294,13 @@ export function createArena(inks: Inks, light: HouseLight, reducedMotion: boolea
       flash.y = 220 + Math.random() * 130;
       flash.size = 0.7 + Math.random() * 0.6;
     },
+    clearApron(covered) {
+      apronCovered = covered;
+      if (reducedMotion) ducked = Number(covered);
+    },
     handle(event) {
       if (event.type === "counter") pluckAll(0.86, event.quality === "perfect" ? 420 : 260);
+      if (event.type === "follow-up") pluckAll(0.86, event.finish ? 460 : 170);
       if (event.type === "hit") pluckAll(0.2, 520);
       if (event.type === "knockdown") {
         pluckAll(0.8, 900);
@@ -342,7 +353,7 @@ export function createArena(inks: Inks, light: HouseLight, reducedMotion: boolea
       context.fillStyle = inks("key");
       for (const side of [-1, 1]) {
         context.save();
-        context.translate(CENTRE + side * 418, 640);
+        context.translate(CENTRE + side * 418, 640 + ducked * DUCK);
         context.scale(-side, 1);
         photographer(context);
         // The inside of the reflector, catching the ring lights.
