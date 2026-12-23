@@ -1,5 +1,7 @@
 import type { Action } from "./combat.ts";
 
+export const PUNCH = { counter: "jab", left: "hook", duck: "body", right: "overhand" } as const;
+
 export interface Combination {
   name: string;
   /** What follows the counter, in order. No list is the start of another, so each ends the moment it is complete. */
@@ -15,5 +17,6 @@ export const COMBINATIONS: readonly Combination[] = [
   { name: "Ship It", punches: ["counter", "right", "left", "right"] },
 ];
 
-export const combinationFor = (thrown: readonly Action[]): Combination | null =>
-  COMBINATIONS.find(({ punches }) => punches.length === thrown.length && punches.every((punch, i) => punch === thrown[i])) ?? null;
+/** No named finish is a prefix of another, so a complete match is unambiguous. */
+export const matchingCombo = (thrown: readonly Action[]): Combination | undefined =>
+  COMBINATIONS.find(({ punches }) => thrown.every((punch, i) => punch === punches[i]));

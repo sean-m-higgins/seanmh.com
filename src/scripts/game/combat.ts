@@ -1,4 +1,5 @@
-import { combinationFor } from "./combos.ts";
+import { matchingCombo } from "./combos.ts";
+import { opponentAt } from "./roster.ts";
 import { T } from "./tuning.ts";
 
 export type AttackKind = "left-straight" | "right-straight" | "hook";
@@ -28,7 +29,8 @@ export interface GameState {
   heat: number;
   time: number;
   flurryLeft: number;
-  lastAttack: AttackKind | null;
+  /** Last random slot before the opponent's preference is applied. */
+  lastDraw: number;
   /** How many opponents have been put down so far; also the index of the current one. */
   opponent: number;
   /** Notches on the current opponent: one a counter, more for a finisher. */
@@ -38,7 +40,8 @@ export interface GameState {
   /** Follow-ups landed since that counter. */
   combo: Action[];
   /** Follow-ups pressed before the last punch was out of the way. */
-  queue: Action[];
+  queue: { punch: Action; at: number; crisp: boolean }[];
+  lastPress: number;
   comboPoints: number;
   followUps: number;
   /** Most punches landed on one opening, the counter included. */
@@ -56,13 +59,14 @@ export type CombatEvent =
     /** Points for every follow-up in this combination so far. */
     total: number;
   }
+  | { type: "broken" }
   | { type: "hit"; reason: "wrong" | "early" | "late" }
   | { type: "miss"; reason: "whiff" | "opening" }
   | { type: "knockdown"; opponent: number }
   | { type: "entrance"; opponent: number }
   | { type: "over" };
 
-const ATTACKS: readonly Attack[] = [
+export const ATTACKS: readonly Attack[] = [
   { kind: "left-straight", defense: "right", cue: "→" },
   { kind: "right-straight", defense: "left", cue: "←" },
   { kind: "hook", defense: "duck", cue: "↓" },
@@ -71,10 +75,19 @@ const ATTACKS: readonly Attack[] = [
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 const mix = (from: number, to: number, amount: number) => from + (to - from) * clamp01(amount);
 
-function chooseAttack(rand: () => number, last: AttackKind | null): Attack {
-  let index = Math.floor(rand() * ATTACKS.length);
-  if (ATTACKS[index].kind === last) index = (index + 1 + Math.floor(rand() * 2)) % ATTACKS.length;
-  return ATTACKS[index];
+function chooseAttack(state: GameState, rand: () => number): Attack {
+  // Preserve the original draw and reroll sequence. Flurries share this random
+  // stream, so changing its cadence would also change the pace of seeded bouts.
+  const roll = rand();
+  const slot = Math.floor(roll * ATTACKS.length);
+  state.lastDraw = slot === state.lastDraw ? (slot + 1 + Math.floor(rand() * 2)) % ATTACKS.length : slot;
+
+  const last = state.attack.defense;
+  const preferred = opponentAt(state.opponent).after[last];
+  const [first, second] = ATTACKS.filter((attack) => attack.defense !== last);
+  if (!preferred) return roll < 0.5 ? first : second;
+  const firstChance = first.defense === preferred ? T.SIGNATURE_CHANCE : 1 - T.SIGNATURE_CHANCE;
+  return roll < firstChance ? first : second;
 }
 
 /**
@@ -125,9 +138,8 @@ function counterWindow(state: GameState): number {
 }
 
 function beginAttack(state: GameState, rand: () => number, flurry: boolean): CombatEvent {
-  const attack = chooseAttack(rand, state.lastAttack);
+  const attack = chooseAttack(state, rand);
   state.attack = attack;
-  state.lastAttack = attack.kind;
   state.phase = "telegraph";
   state.phaseDuration = telegraphDuration(easedHeat(state));
   state.phaseTime = state.phaseDuration;
@@ -136,12 +148,12 @@ function beginAttack(state: GameState, rand: () => number, flurry: boolean): Com
 }
 
 export function newBout(rand: () => number): GameState {
-  const initial = chooseAttack(rand, null);
+  const lastDraw = Math.floor(rand() * ATTACKS.length);
   return {
     phase: "telegraph",
     phaseTime: T.TELEGRAPH_SLOW,
     phaseDuration: T.TELEGRAPH_SLOW,
-    attack: initial,
+    attack: ATTACKS[lastDraw],
     score: 0,
     chain: 0,
     maxChain: 0,
@@ -153,12 +165,13 @@ export function newBout(rand: () => number): GameState {
     heat: 0,
     time: 0,
     flurryLeft: 0,
-    lastAttack: initial.kind,
+    lastDraw,
     opponent: 0,
     damage: 0,
     open: false,
     combo: [],
     queue: [],
+    lastPress: 0,
     comboPoints: 0,
     followUps: 0,
     bestCombo: 0,
@@ -229,6 +242,7 @@ function resolveCounter(state: GameState, events: CombatEvent[]): void {
   state.open = true;
   state.combo = [];
   state.comboPoints = 0;
+  state.lastPress = state.time;
   state.bestCombo = Math.max(state.bestCombo, 1);
   events.push({ type: "counter", quality, points });
   wound(state, 1, events);
@@ -237,28 +251,48 @@ function resolveCounter(state: GameState, events: CombatEvent[]): void {
 /** True while another punch would land. */
 export const canFollowUp = (state: GameState): boolean => state.phase === "recover" && state.open;
 
-/** The chain multiplies follow-ups but only counters build it, and they add no heat: they are the reward, not the test. */
-function followUp(state: GameState, punch: Action, events: CombatEvent[]): void {
-  const since = state.phaseDuration - state.phaseTime;
-  const crisp = since >= T.BEAT_MIN && since <= T.BEAT_MAX;
+function queuePunch(state: GameState, punch: Action): void {
+  if (state.combo.length + state.queue.length >= T.COMBO_LENGTH) return;
+  if (!state.combo.length && !state.queue.length) {
+    // Continue counting from the counter, including the wait for this press.
+    state.phaseTime += T.COMBO_SECONDS - state.phaseDuration;
+    state.phaseDuration = T.COMBO_SECONDS;
+  }
+  const since = state.time - state.lastPress;
+  state.lastPress = state.time;
+  const at = (state.queue.at(-1)?.at ?? state.time) + T.PUNCH_SECONDS[punch];
+  state.queue.push({ punch, at, crisp: since >= T.BEAT_MIN - 1e-9 && since <= T.BEAT_MAX });
+}
+
+/** Each glove has to arrive before the opening shuts. A wrong sequence ends it. */
+function followUp(state: GameState, events: CombatEvent[]): void {
+  const { punch, crisp } = state.queue.shift()!;
   state.combo.push(punch);
+  const match = matchingCombo(state.combo);
+  if (!match) {
+    state.combo.pop();
+    state.open = false;
+    state.queue = [];
+    events.push({ type: "broken" });
+    return;
+  }
   state.followUps++;
   state.bestCombo = Math.max(state.bestCombo, state.combo.length + 1);
-  const name = combinationFor(state.combo)?.name ?? null;
-  const finish = name !== null || state.combo.length === T.COMBO_LENGTH;
-  const base = name ? T.NAMED_BASE : finish ? T.FINISHER_BASE : T.FOLLOW_UP_BASE;
+  const finish = match.punches.length === state.combo.length;
+  const name = finish ? match.name : null;
+  const base = finish ? T.NAMED_BASE : T.FOLLOW_UP_BASE;
   const points = Math.round(base * (crisp ? 1.5 : 1) * chainMultiplier(state.chain));
   state.score += points;
   state.comboPoints += points;
   state.pressure = Math.min(T.PRESSURE_MAX, state.pressure + (crisp ? T.CRISP_GAIN : T.FOLLOW_UP_GAIN) + (name ? T.NAMED_GAIN : 0));
   // Hitting a man in the middle of a flurry puts him off the rest of it.
   state.flurryLeft = 0;
-  recover(state, finish ? T.COMBO_RECOVER : mix(T.COMBO_WINDOW_SLOW, T.COMBO_WINDOW_FAST, easedHeat(state)));
+  if (finish) recover(state, T.COMBO_RECOVER);
   events.push({ type: "follow-up", punch, quality: crisp ? "perfect" : "clean", points, finish, name, total: state.comboPoints });
   if (!finish) return;
   state.open = false;
   state.queue = [];
-  wound(state, name ? T.NAMED_DAMAGE : T.FINISHER_DAMAGE, events);
+  wound(state, T.NAMED_DAMAGE, events);
 }
 
 /**
@@ -309,7 +343,7 @@ export function stepCombat(state: GameState, dt: number, actions: Action[], rand
   // screen when the key went down.
   for (const action of actions) {
     if (canFollowUp(state)) {
-      if (state.combo.length + state.queue.length < T.COMBO_LENGTH) state.queue.push(action);
+      queuePunch(state, action);
       continue;
     }
     if (isSpent(state, action)) continue;
@@ -335,8 +369,8 @@ export function stepCombat(state: GameState, dt: number, actions: Action[], rand
   }
 
   // A hair of slack, or rounding could hold a punch back one step.
-  if (canFollowUp(state) && state.queue.length > 0 && state.phaseDuration - state.phaseTime >= T.COMBO_GAP - 1e-9) {
-    followUp(state, state.queue.shift()!, events);
+  if (canFollowUp(state) && state.queue.length && state.queue[0].at <= state.time + 1e-9) {
+    followUp(state, events);
     if (state.damage >= T.KNOCKDOWN_COUNTERS) return events;
   }
 
@@ -346,13 +380,15 @@ export function stepCombat(state: GameState, dt: number, actions: Action[], rand
   state.pressure = Math.max(0, state.pressure - drain * dt);
 
   state.phaseTime -= dt;
-  if (state.phaseTime <= 0) {
+  // A queued glove arriving exactly at the deadline resolves at the start of that tick.
+  if (state.phaseTime <= (state.queue.length ? -1e-9 : 0)) {
     if (state.phase === "telegraph") {
       takeHit(state, "late", events);
     } else if (state.phase === "counter") {
       miss(state, "opening", events);
       recover(state, state.flurryLeft > 0 ? T.RECOVER_FLURRY : T.RECOVER_NORMAL);
     } else if (state.phase === "recover") {
+      state.queue = [];
       scheduleNext(state, rand, events);
     }
   }

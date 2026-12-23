@@ -1,4 +1,5 @@
 import { bellRung, formatMultiplier, type CombatEvent, type GameState } from "./combat.ts";
+import type { Drill } from "./gym.ts";
 import { LANDING } from "./render/fighter-moves.ts";
 import type { Mode } from "./render/world.ts";
 import { opponentAt } from "./roster.ts";
@@ -35,11 +36,10 @@ export function hintFor(state: GameState, best: number, touch: boolean, tag: Tag
   return "";
 }
 
-/** Two lessons, each up long enough to be read between punches: that there is more to throw, then one worth learning. */
+/** Teach one exact sequence until the player knows a combination. */
 function comboHint(state: GameState, touch: boolean, from: number): string {
   if (state.counters < from || state.counters >= from + 12) return "";
-  if (state.followUps < 2) return touch ? "Counter lands? Keep punching. Any button." : "Counter lands? Keep punching. Space or any arrow.";
-  return touch ? "Now by name. After a counter: hook, over, punch." : "Now by name. After a counter: left, right, space.";
+  return touch ? "Hotfix after a counter: hook, overhand, jab." : "Hotfix after a counter: left, right, space.";
 }
 
 /** How the score sits against the best before it. */
@@ -118,7 +118,22 @@ export class Hud {
     this.pause.dataset.muted = String(muted);
   }
 
-  update(state: GameState, best: number): void {
+  prepare(drill?: Drill): void {
+    this.introducing = false;
+    this.tag = "";
+    this.clearCall("you");
+    this.clearCall("them");
+    document.body.toggleAttribute("data-training", !!drill);
+    byId("change-drill").hidden = !drill;
+    if (drill) byId("gym-label").textContent = drill.label;
+  }
+
+  update(state: GameState, best: number, drill?: Drill): void {
+    if (drill) {
+      if (this.changed("reps", drill.reps)) byId("gym-reps").textContent = drill.reps === 1 ? "1 rep" : `${drill.reps} reps`;
+      this.coach(drill.hint(state, this.touch.matches), "");
+      return;
+    }
     if (this.changed("score", state.score)) this.score.textContent = formatScore(state.score);
     if (this.changed("chain", state.chain)) {
       this.chain.textContent = `×${formatMultiplier(state.chain)}`;
@@ -131,13 +146,16 @@ export class Hud {
       this.notches.forEach((notch, index) => notch.classList.toggle("landed", index < state.damage));
     }
     const hint = hintFor(state, best, this.touch.matches, this.tag, this.known.size);
+    if (bellRung(state)) this.introducing = false;
+    else this.tag = "";
+    this.coach(hint, this.introducing ? "next" : beatFor(state));
+  }
+
+  private coach(hint: string, beat: Beat): void {
     if (this.changed("hint", hint)) {
       this.hint.textContent = hint;
       this.hint.hidden = !hint;
     }
-    if (bellRung(state)) this.introducing = false;
-    else this.tag = "";
-    const beat = this.introducing ? "next" : beatFor(state);
     if (this.changed("beat", beat)) {
       if (beat) this.beat.dataset.beat = beat;
       else delete this.beat.dataset.beat;
@@ -161,7 +179,9 @@ export class Hud {
       if (event.name) {
         this.call("them", "named", event.name, total);
         this.setKnown([event.name]);
-      } else this.call("them", event.quality === "perfect" ? "crisp" : "counter", total, event.finish ? `${T.COMBO_LENGTH + 1} punches` : "");
+      } else this.call("them", event.quality === "perfect" ? "crisp" : "counter", total, "");
+    } else if (event.type === "broken") {
+      this.call("you", "miss", "Combo", "wrong order");
     } else if (event.type === "hit") {
       this.tag = event.reason;
       this.call("you", "hit", "Tagged", REASONS[event.reason]);

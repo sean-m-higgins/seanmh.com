@@ -64,6 +64,7 @@ export function createScene(canvas: HTMLCanvasElement, reducedMotion: boolean): 
   const arena = createArena(inks, press ? plateLight : flatLight(inks), reducedMotion);
   const effects = createEffects(inks, reducedMotion);
   const cue = createCue(inks, reducedMotion);
+  let replay: { fighters: typeof fighters; effects: typeof effects } | null = null;
 
   let mode: Mode = "title";
   let width = 1;
@@ -126,7 +127,7 @@ export function createScene(canvas: HTMLCanvasElement, reducedMotion: boolean): 
     room = Math.min(1, Math.max(0, spare / ROOM_TO_MOVE));
     press?.resize(width, height, ratio, pitchFor(target.scale));
     // Only a change of mode is worth watching; a resize should simply be right.
-    if (!framed || reducedMotion) Object.assign(base, target);
+    if (!framed || reducedMotion || replay) Object.assign(base, target);
     framed = true;
     arena.prepare(target.scale * ratio);
   }
@@ -151,9 +152,12 @@ export function createScene(canvas: HTMLCanvasElement, reducedMotion: boolean): 
     on.fillRect(0, 0, on.canvas.width, on.canvas.height);
     arena.drawBack(on, useLayer);
     useLayer(1);
-    effects.drawBehind(on);
-    fighters.draw(on, inks, state);
-    effects.drawFront(on);
+    // Printing a souvenir during playback still uses the final bell.
+    const cast = live && replay ? replay.fighters : fighters;
+    const marks = live && replay ? replay.effects : effects;
+    marks.drawBehind(on);
+    cast.draw(on, inks, state);
+    marks.drawFront(on);
     // The souvenir is only the fighters: nobody in front of them, no instructions.
     if (live) arena.drawFront(on, useLayer);
     if (live && (mode === "bout" || mode === "paused")) {
@@ -183,8 +187,18 @@ export function createScene(canvas: HTMLCanvasElement, reducedMotion: boolean): 
       // The stage moves with body[data-mode], which may only change after this call.
       requestAnimationFrame(measure);
     },
+    setReplay(active) {
+      replay = active ? { fighters: createFighters(reducedMotion), effects: createEffects(inks, reducedMotion) } : null;
+      // In phone landscape the results have to make room for the replay first.
+      if (active) requestAnimationFrame(measure);
+    },
     clearApron: arena.clearApron,
     handle(event, state) {
+      if (replay) {
+        replay.fighters.handle(event, state);
+        replay.effects.handle(event, replay.fighters.contact());
+        return;
+      }
       fighters.handle(event, state);
       arena.handle(event);
       effects.handle(event, fighters.contact());
@@ -215,6 +229,11 @@ export function createScene(canvas: HTMLCanvasElement, reducedMotion: boolean): 
       }
     },
     update(dt, actorDt, state) {
+      if (replay) {
+        replay.fighters.update(actorDt, state);
+        replay.effects.update(dt);
+        return;
+      }
       fighters.update(actorDt, state);
       arena.update(dt, state);
       effects.update(dt);

@@ -26,7 +26,7 @@ const NAME_EMS = 3.08;
         <li class="measure"><span class="wood worn" style={woodStyle(name.toUpperCase(), NAME_EMS)}>{name}</span></li>
       ))}
     </ol>
-    <p class="aside">Ten counters puts one down. The next steps in.</p>
+    <p class="aside">Ten notches to a knockdown. Finishers count extra.</p>
   </section>
 
   <section class="how" aria-label="How to play">
@@ -39,7 +39,7 @@ const NAME_EMS = 3.08;
       <li>
         <span class="keys for-keys"><kbd class="wide">space</kbd></span>
         <span class="keys for-touch"><b class="wide">counter</b></span>
-        <p>Gold is your opening. Land it, then keep punching: all four of these throw.</p>
+        <p>Counter on gold. Chain the right punches before time runs out.</p>
       </li>
     </ol>
   </section>
@@ -48,8 +48,9 @@ const NAME_EMS = 3.08;
     <button id="start-btn" type="button" class="block-btn measure">
       <span class="wood worn" style={woodStyle("TOUCH GLOVES", 3.4)}>Touch gloves</span>
     </button>
+    <button id="gym-btn" type="button" class="block-btn block-btn--line" aria-haspopup="dialog">Training<br /> gym</button>
     <p id="start-best" class="aside" hidden></p>
-    <noscript><p class="aside">The bout itself needs JavaScript.</p><style is:inline>#start-btn { display: none; }</style></noscript>
+    <noscript><p class="aside">The bout itself needs JavaScript.</p><style is:inline>#start-btn, #gym-btn { display: none; } .bill .bell { grid-template-columns: 1fr; }</style></noscript>
   </div>
 
   <p class="signature">counter · claude opus 5.6 · 2026</p>
@@ -170,9 +171,11 @@ const NAME_EMS = 3.08;
   }
   .bill kbd.wide, .bill .keys b { font: 400 1.5rem/1 var(--font-display); text-transform: uppercase; }
 
-  .bill .bell { grid-area: bell; display: grid; gap: 0.6rem; padding-bottom: 0.5rem; }
-  #start-btn { padding: 1.1rem 1.25rem; }
-  #start-btn .wood { font-size: calc((100cqi - 2.5rem) / var(--em)); }
+  .bill .bell { grid-area: bell; display: grid; grid-template-columns: minmax(0, 1fr) 28%; gap: 0.6rem; padding-bottom: 0.5rem; }
+  #start-best { grid-column: 1 / -1; }
+  #gym-btn { font-size: clamp(1.375rem, 2vw, 2rem); padding: 0.25rem; text-wrap: balance; }
+  #start-btn { padding: 0.9rem 0.5rem; }
+  #start-btn .wood { font-size: calc(100cqi / var(--em)); }
 
   .bill .signature {
     grid-area: sign;
@@ -235,7 +238,7 @@ const NAME_EMS = 3.08;
     #start-btn { padding-block: 0.75rem; }
   }
   @media (max-aspect-ratio: 1) and (min-width: 600px) {
-    :root { --below: 22rem; }
+    :root { --below: 23rem; }
     .bill {
       grid-template:
         "strip strip" var(--strip)
@@ -296,7 +299,7 @@ const NAME_EMS = 3.08;
     .bill .how li { grid-template-columns: 9rem 1fr; line-height: 1.35; }
     .bill kbd, .bill .keys b { height: 2.25rem; }
     #start-btn { padding: 0.6rem 1rem; }
-    #start-btn .wood { font-size: 2.75rem; }
+    #start-btn .wood { font-size: min(2.75rem, 100cqi / var(--em)); }
   }
 
   @media (forced-colors: active) {

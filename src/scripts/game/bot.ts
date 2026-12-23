@@ -50,9 +50,9 @@ export function createBot(skill: BotSkill, rand: () => number): (state: GameStat
         ? COMBINATIONS[Math.floor(rand() * COMBINATIONS.length)].punches : [];
       if (plan.length > 0) punchAfter = BEAT_AIM + stray();
     }
-    // Lands one, watches it land, then throws the next.
-    if (canFollowUp(state) && thrown < plan.length && state.combo.length === thrown) {
-      if (state.phaseDuration - state.phaseTime < punchAfter) return null;
+    // Type the sequence on the beat, even while the previous glove is travelling.
+    if (canFollowUp(state) && thrown < plan.length) {
+      if (state.time - state.lastPress < punchAfter) return null;
       punchAfter = BEAT_AIM + stray();
       return plan[thrown++];
     }

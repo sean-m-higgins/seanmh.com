@@ -7,8 +7,7 @@ interface Options {
   onRestart: () => void;
   onMute: () => void;
   onPause: () => void;
-  /** A gamepad's face button away from the fight: press what is on offer. */
-  onConfirm: () => void;
+  onMenu: (action: Action) => void;
 }
 
 export interface Input {
@@ -76,7 +75,7 @@ export function createInput(canvas: HTMLCanvasElement, options: Options): Input 
   window.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const target = event.target instanceof Element ? event.target : null;
-    if (target?.closest("input, textarea, select, [contenteditable]")) return;
+    if (target?.closest("#screen-gym, input, textarea, select, [contenteditable]")) return;
 
     const { code } = event;
     if (code === "KeyR" || code === "KeyM" || code === "KeyP" || code === "Escape") {
@@ -162,7 +161,7 @@ export function createInput(canvas: HTMLCanvasElement, options: Options): Input 
           touching = false;
           if (control === "pause") options.onPause();
           else if (options.isLive()) options.onAction(control);
-          else if (control === "counter") options.onConfirm();
+          else options.onMenu(control);
         }
       }
     },

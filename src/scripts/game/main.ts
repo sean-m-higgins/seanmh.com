@@ -3,7 +3,9 @@ import { createBot, type BotSkill } from "./bot.ts";
 import { bellRung, canFollowUp, defenseIsOpen, newBout, stepCombat, type Action, type CombatEvent, type GameState } from "./combat.ts";
 import { Hud } from "./hud.ts";
 import { createInput } from "./input.ts";
-import { showLeaderboard } from "./leaderboard.ts";
+import type { Drill } from "./gym.ts";
+import { Replay } from "./replay.ts";
+import { opponentAt } from "./roster.ts";
 import { FightLoop, MAX_FRAME } from "./loop.ts";
 import { createScene } from "./render/scene.ts";
 import type { FightScene, Mode } from "./render/world.ts";
@@ -33,7 +35,7 @@ const RESTART_GUARD_MS = 900;
 const FIRST_FOCUS: Partial<Record<Mode, string>> = { title: "start-btn", paused: "resume-btn", over: "over-restart" };
 
 interface Game {
-  start(): void;
+  start(training: boolean): void;
 }
 
 let game: Game | null = null;
@@ -50,8 +52,8 @@ export function boot(): boolean {
 }
 
 /** Rings the opening bell. Must run inside a user gesture for the sound to start. */
-export function start(): void {
-  if (boot()) game!.start();
+export function start(training = false): void {
+  if (boot()) game!.start(training);
   else new Hud().showFallback();
 }
 
@@ -74,6 +76,36 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
   let sinceBell = 0;
   let overShownAt = 0;
   let frozen = false;
+  let drill: Drill | undefined;
+  let replay = new Replay();
+  let playing = false;
+  const replayButton = document.getElementById("replay-btn")!;
+  const gym = document.querySelector<HTMLDialogElement>("#screen-gym")!;
+
+  function playReplay(active: boolean): void {
+    if (active) replay.start();
+    playing = active;
+    document.body.toggleAttribute("data-replay", active);
+    scene.setReplay(active);
+    replayButton.setAttribute("aria-pressed", String(active));
+    replayButton.textContent = active ? "Stop replay" : `Replay · ${replay.label}`;
+  }
+
+  async function openGym(): Promise<void> {
+    const previous = mode;
+    try {
+      const { pickDrill } = await import("./gym.ts");
+      if (mode !== previous || gym.open) return;
+      pickDrill((next) => {
+        drill = next;
+        void audio.start();
+        startBout();
+      });
+    } catch {
+      const button = document.getElementById(previous === "title" ? "gym-btn" : "change-drill")!;
+      button.textContent = "Retry gym";
+    }
+  }
 
   function setMode(next: Mode): void {
     const changed = next !== mode;
@@ -114,6 +146,18 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
   }
 
   function startBout(): void {
+    if (playing) playReplay(false);
+    replay = new Replay();
+    outcome = null;
+    hud.prepare(drill);
+    if (drill) {
+      newFight("gym");
+      drill.reset(state);
+      setMode("bout");
+      loop.hold(RESUME_HOLD);
+      hud.update(state, best, drill);
+      return;
+    }
     boutNumber++;
     newFight(`${todayString()}:${boutNumber}`);
     const saved = load();
@@ -127,7 +171,12 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
 
   function pause(): void {
     // Once the last blow has landed there is nothing left to hold.
-    if (mode === "bout" && state.phase !== "over") setMode("paused");
+    if (mode !== "bout" || state.phase === "over") return;
+    const foe = opponentAt(state.opponent);
+    document.getElementById("corner-tip")!.textContent = drill
+      ? `Training gym · ${drill.label} · Unranked`
+      : `${foe.name} · ${foe.line}`;
+    setMode("paused");
   }
 
   function resume(): void {
@@ -138,6 +187,8 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
 
   function quit(): void {
     // Mode first: the attract bout is only fought by the bot, and kept off the HUD, on the title.
+    drill = undefined;
+    hud.prepare();
     setMode("title");
     startAttract();
   }
@@ -150,28 +201,33 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
     overShownAt = performance.now();
     setMode("over");
     hud.showOver({ state, ...result });
-    void showLeaderboard(state.score, {
-      dur: Math.round(state.time),
-      // The board counts every punch that scored.
-      counters: state.counters + state.followUps,
-      maxChain: state.maxChain,
-      hits: state.hits,
-    });
+    playReplay(false);
+    const bout = state;
+    void import("./leaderboard.ts").then(({ showLeaderboard }) => {
+      if (state !== bout) return;
+      return showLeaderboard(state.score, {
+        dur: Math.round(state.time),
+        counters: state.counters + state.followUps,
+        maxChain: state.maxChain,
+        hits: state.hits,
+      });
+    }).catch(() => { /* Local results work offline. */ });
   }
 
   function handle(event: CombatEvent): void {
     loop.impact(event);
     scene.handle(event, state);
     if (mode === "title") return;
-    hud.event(event, state);
     audio.event(event, state);
-    // Saved at the bell, not with the card: R or a closed tab may come first.
-    if (event.type === "over") outcome = saveRun(state.score);
-    if (event.type === "follow-up" && event.name) saveCombo(event.name);
     if (event.type === "hit") input.buzz(45);
     else if (event.type === "knockdown") input.buzz([30, 40, 90]);
     else if (event.type === "counter") input.buzz(event.quality === "perfect" ? 22 : 12);
     else if (event.type === "follow-up") input.buzz(event.finish ? 30 : 10);
+    if (drill) return;
+    hud.event(event, state);
+    // Saved at the bell, not with the card: R or a closed tab may come first.
+    if (event.type === "over") outcome = saveRun(state.score);
+    if (event.type === "follow-up" && event.name) saveCombo(event.name);
   }
 
   function step(): void {
@@ -179,7 +235,8 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
       const action = bot(state);
       if (action) pending.push(action);
     }
-    const events = stepCombat(state, T.DT, pending, rand);
+    const events = drill ? drill.step(state, pending, rand) : stepCombat(state, T.DT, pending, rand);
+    if (!drill && mode === "bout") replay.record(state, events);
     pending.length = 0;
     events.forEach(handle);
   }
@@ -195,7 +252,7 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
 
     if (mode === "bout") {
       showCue();
-      hud.update(state, best);
+      hud.update(state, best, drill);
       scene.clearApron(hud.stripUp());
       // The bell is the end of the wait, not the start of it.
       if (bellRung(state)) audio.update(state);
@@ -220,11 +277,20 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
     onAction: (action) => { if (mode === "bout" && bellRung(state)) pending.push(action); },
     onRestart: () => { if (mode !== "title") startBout(); },
     onMute: () => hud.setMuted(audio.toggle()),
-    onPause: () => { if (mode === "paused") resume(); else pause(); },
-    onConfirm: () => {
-      if (mode === "title") start();
+    onPause: () => {
+      if (gym.open) gym.close();
+      else if (playing) playReplay(false);
       else if (mode === "paused") resume();
-      else restartFromCard();
+      else pause();
+    },
+    onMenu: (action) => {
+      const screen = mode === "paused" ? "pause" : mode === "title" ? "start" : "over";
+      const menu = gym.open ? gym : document.getElementById("screen-" + screen)!;
+      const buttons = [...menu.querySelectorAll("button")].filter(button => button.getClientRects().length);
+      const selected = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      if (action === "counter" && selected < 0 && mode === "over") restartFromCard();
+      else if (action === "counter") (buttons[selected] ?? buttons[0]).click();
+      else buttons[(Math.max(0, selected) + (action === "left" ? -1 : 1) + buttons.length) % buttons.length].focus();
     },
   });
 
@@ -241,6 +307,8 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
   onClick("resume-btn", resume);
   onClick("pause-restart", startBout);
   onClick("quit-btn", quit);
+  onClick("change-drill", openGym);
+  onClick("replay-btn", () => playReplay(!playing));
   onClick("over-restart", restartFromCard);
   document.getElementById("screen-over")?.addEventListener("click", (event) => {
     if (!(event.target as Element).closest("a, button, form, input, #over-lb")) restartFromCard();
@@ -270,6 +338,11 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
     const delta = Math.max(0, Math.min((now - last) / 1000, MAX_FRAME));
     last = now;
     input.poll();
+    if (playing) {
+      const picture = replay.advance(delta, scene);
+      if (picture) return scene.render(picture);
+      playReplay(false);
+    }
     if (!frozen) tick(delta);
     scene.render(state);
   }
@@ -296,7 +369,9 @@ function createGame(canvas: HTMLCanvasElement, scene: FightScene, reducedMotion:
   }
 
   return {
-    start() {
+    start(training) {
+      if (mode !== "title" || gym.open) return;
+      if (training) return void openGym();
       void audio.start().catch(() => { /* Sound is optional. */ });
       startBout();
     },

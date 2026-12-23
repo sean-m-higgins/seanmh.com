@@ -23,8 +23,11 @@ import StillPrint from "./StillPrint.astro";
     touch-action: none;
     user-select: none;
     opacity: 0;
-    /* The picture opens out of its panel on the bill when the bout starts. */
-    transition: opacity var(--slow) var(--stamp), clip-path var(--slow) var(--stamp);
+    transition: opacity var(--slow) var(--stamp);
+  }
+  /* Only animate opening the ring. On rotation, the crop must follow the text immediately. */
+  body[data-mode="bout"] #game-canvas {
+    transition-property: opacity, clip-path;
   }
   #game-canvas.live { opacity: 1; }
 
@@ -63,21 +66,23 @@ import StillPrint from "./StillPrint.astro";
     return module;
   }));
 
-  async function touchGloves() {
-    button?.setAttribute("aria-busy", "true");
+  async function touchGloves(target = button) {
+    target?.setAttribute("aria-busy", "true");
     try {
-      (await load()).start();
+      (await load()).start(target !== button);
     } catch (error) {
       if (import.meta.env.DEV) console.error(error);
       game = undefined;
       const fallback = document.getElementById("screen-fallback");
       if (fallback) fallback.hidden = false;
     } finally {
-      button?.removeAttribute("aria-busy");
+      target?.removeAttribute("aria-busy");
     }
   }
 
-  button?.addEventListener("click", touchGloves);
+  button?.addEventListener("click", () => void touchGloves());
+  const gym = document.getElementById("gym-btn");
+  gym?.addEventListener("click", () => void touchGloves(gym));
 
   // Enter or Space rings the bell from anywhere on the title, not only with the button focused.
   window.addEventListener("keydown", (event) => {

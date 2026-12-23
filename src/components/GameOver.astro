@@ -34,7 +34,10 @@ const ROWS = [
     <button id="over-restart" type="button" class="block-btn measure" aria-describedby="over-delta">
       <span class="wood worn" style={woodStyle("ANSWER THE BELL", 4.6)}>Answer the bell</span>
     </button>
-    <button id="poster-btn" type="button" class="block-btn block-btn--line">Print the poster</button>
+    <div class="souvenirs">
+      <button id="replay-btn" type="button" class="block-btn block-btn--line" aria-pressed="false">Replay</button>
+      <button id="poster-btn" type="button" class="block-btn block-btn--line">Print the poster</button>
+    </div>
     <p id="poster-status" class="aside" role="status"></p>
   </div>
 
@@ -109,7 +112,10 @@ const ROWS = [
   .again { grid-area: again; display: grid; align-content: start; gap: 0.75rem; padding-top: calc(var(--gap) * 1.5); }
   #over-restart { padding: 1rem 1.25rem; }
   #over-restart .wood { font-size: calc((100cqi - 2.5rem) / var(--em)); }
-  #poster-btn { min-height: 3rem; font-size: 1.625rem; }
+  .souvenirs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .souvenirs button { min-height: 3rem; font-size: clamp(1.25rem, 1.8vw, 1.625rem); padding: 0.25rem; text-wrap: balance; }
+  #replay-btn[aria-pressed="true"] { background: var(--cream); color: var(--stock); }
+  #poster-status:empty { display: none; }
 
   .record { grid-area: record; display: grid; align-content: start; gap: 0.9rem; }
   .record dl { border-top: 4px solid var(--cream); }
@@ -199,16 +205,26 @@ const ROWS = [
     #screen-over {
       grid-template: "verdict record" minmax(max-content, 1fr) "again record" auto "ways record" auto / minmax(0, 1fr) minmax(0, 1fr);
     }
-    #over-score { font-size: min(100cqi / var(--em, 1.9), 26vh); }
+    #over-score { font-size: min(100cqi / var(--em, 1.9), 20vh); }
     #over-foe { font-size: 2.5rem; }
     .verdict { gap: 0.4rem; }
-    .corner { min-height: 4.75rem; }
+    .corner { min-height: 4.5rem; }
     .stopped { gap: 0.4rem; }
-    .again { grid-template-columns: 1fr 1fr; padding-top: 1.1rem; }
+    .again { padding-top: 0.75rem; gap: 0.5rem; }
+    /* On a short phone the replay borrows the stats column. */
+    body[data-mode="over"][data-replay] {
+      --art-left: calc(50% + var(--gap));
+      --art-right: var(--edge-r);
+    }
+    body[data-mode="over"][data-replay] #game-canvas {
+      clip-path: inset(var(--art-top) var(--art-right) var(--art-bottom) var(--art-left));
+    }
+    body[data-replay] .record { visibility: hidden; }
     #over-restart { padding: 0.5rem; }
-    #over-restart .wood, #poster-btn { font-size: 1.625rem; }
+    #over-restart .wood { font-size: 1.625rem; }
     /* Scrolls in the height the result leaves it, and never adds to it. */
     .record { height: 0; min-height: 100%; overflow: auto; }
-    .ways-out { padding-top: 0.4rem; }
+    .ways-out { padding-top: 0; }
+    #screen-over { padding-block: calc(var(--safe-t) + 0.75rem) var(--safe-b); }
   }
 </style>

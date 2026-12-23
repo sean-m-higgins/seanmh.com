@@ -14,7 +14,7 @@ test("coaching walks a first-timer from the arrow to the clock, then stops", () 
   assert.match(hintFor(bout({ phase: "counter" }), 0, false), /space/);
   assert.match(hintFor(bout({ phase: "counter" }), 0, true), /Tap counter/);
   assert.match(hintFor(bout({ counters: 2 }), 0, false), /thick blocks/);
-  assert.match(hintFor(bout({ counters: 3 }), 0, false), /Keep punching/);
+  assert.match(hintFor(bout({ counters: 3 }), 0, false), /Hotfix/);
   assert.match(hintFor(bout({ counters: 6, perfects: 1 }), 0, false, "", 1), /clock/);
   assert.equal(hintFor(bout({ counters: 8, perfects: 1 }), 0, false, "", 1), "");
 });
@@ -22,10 +22,10 @@ test("coaching walks a first-timer from the arrow to the clock, then stops", () 
 test("combinations are taught to anyone who has not landed one, old hands included, and then dropped", () => {
   const old = (changes, touch = false, known = 0) => hintFor(bout(changes), 9000, touch, "", known);
   assert.equal(old({}), "");
-  assert.match(old({ counters: 1 }), /Space or any arrow/);
-  assert.match(old({ counters: 1 }, true), /Any button/);
+  assert.match(old({ counters: 1 }), /Hotfix/);
+  assert.match(old({ counters: 1 }, true), /hook, overhand, jab/);
   assert.match(old({ counters: 2, followUps: 3 }), /left, right, space/);
-  assert.match(old({ counters: 2, followUps: 3 }, true), /hook, over, punch/);
+  assert.match(old({ counters: 2, followUps: 3 }, true), /hook, overhand, jab/);
   assert.equal(old({ counters: 2 }, false, 1), "", "landed one: nothing left to teach");
   assert.equal(old({ counters: 20 }), "", "not interested: stop asking");
 });

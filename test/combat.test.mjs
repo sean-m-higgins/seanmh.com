@@ -38,7 +38,7 @@ test('waiting into the perfect band earns the perfect timing bonus', () => {
   const state = newBout(fixedRandom);
   advanceUntil(state, () => defenseIsOpen(state));
   stepCombat(state, DT, ['right'], fixedRandom);
-  advanceUntil(state, () => state.phaseTime <= 0.13);
+  advanceUntil(state, () => state.phaseTime <= T.PERFECT_MAX);
 
   const events = stepCombat(state, DT, ['counter'], fixedRandom);
   assert.equal(events[0].type, 'counter');
@@ -245,4 +245,16 @@ test('at the bell almost any correct read is in time, however quick', () => {
   assert.ok(defenseWindow(state) >= state.phaseDuration * 0.9);
   state.time = T.WARMUP_SECONDS;
   assert.ok(Math.abs(defenseWindow(state) - T.DEFENSE_WINDOW_SLOW) < 1e-9, 'and the help is gone after the warmup');
+});
+
+test('the dodge opens a short response window that tightens with heat', () => {
+  for (const [time, heat, seconds] of [[0, 0, 0.39], [31, 0, 0.30], [31, 1, 0.19]]) {
+    const state = Object.assign(newBout(fixedRandom), { time, heat });
+    advanceUntil(state, () => defenseIsOpen(state));
+    stepCombat(state, DT, [state.attack.defense], fixedRandom);
+    assert.ok(Math.abs(state.phaseDuration - seconds) < DT);
+    advanceUntil(state, () => state.phase === 'recover');
+    assert.equal(state.counters, 0);
+    assert.equal(stepCombat(state, DT, ['counter'], fixedRandom)[0].reason, 'whiff');
+  }
 });

@@ -28,10 +28,11 @@ test("a named combination by keyboard: called, scored, sent to the board and rem
   await expect(page.locator("[data-combo=Hotfix]")).toHaveAttribute("data-landed", "");
 });
 
-test("hammering space after a counter lands five punches and costs nothing", async ({ page }) => {
+test("hammering space breaks the combo after the double jab", async ({ page }) => {
   await startBout(page);
-  await fight(page, 5, byKeyboard(page), Array(8).fill("counter"));
-  await expect(page.locator(".calls--them small")).toHaveText("5 punches");
+  await fight(page, 3, byKeyboard(page), Array(8).fill("counter"));
+  await expect(page.locator(".calls--you small")).toHaveText("wrong order");
+  await expect(page.locator("#hud-notches .landed")).toHaveCount(1);
   await expect(page.locator("#hud-chain")).toHaveText("×1.0");
   await expect(page.locator(".calls--you b")).not.toHaveText("Whiff");
 });
@@ -57,7 +58,7 @@ test.describe("by touch", () => {
       }).observe(stage, { attributeFilter: ["data-cue"] });
     });
     await fight(page, 4, (move) => page.touchscreen.tap(...spots[move]), ["right", "left", "duck"]);
-    await expect(page.locator("body")).toHaveAttribute("data-open", "hook body over punch");
+    await expect(page.locator("body")).toHaveAttribute("data-open", "hook body overhand jab");
     await expect(page.locator(".calls--them b")).toHaveText("Rollback");
   });
 });

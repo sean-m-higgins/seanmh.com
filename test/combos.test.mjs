@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { defenseIsOpen, canFollowUp, newBout, stepCombat } from '../src/scripts/game/combat.ts';
-import { COMBINATIONS, combinationFor } from '../src/scripts/game/combos.ts';
+import { COMBINATIONS, matchingCombo, PUNCH } from '../src/scripts/game/combos.ts';
 import { T } from '../src/scripts/game/tuning.ts';
 
 const DT = T.DT;
@@ -18,59 +18,76 @@ function opened(changes = {}) {
   return state;
 }
 
-/** Throws `punches`, each `since` seconds after the last, and returns every event. */
-function throwAll(state, punches, since = 0.23) {
+/** Press at fixed intervals, then let all committed blows resolve. */
+function throwAll(state, punches, since = 0.15) {
   const events = [];
   for (const punch of punches) {
-    while (canFollowUp(state) && state.phaseDuration - state.phaseTime < since) events.push(...step(state));
+    while (canFollowUp(state) && state.time - state.lastPress < since - 1e-9) events.push(...step(state));
+    if (!canFollowUp(state)) break;
     events.push(...step(state, punch));
   }
+  while (state.queue.length) events.push(...step(state));
   return events;
 }
 const landed = (events) => events.filter((event) => event.type === 'follow-up');
 
-test('any follow-up lands after a counter: space, or any direction, even the same one again', () => {
-  for (const punches of [['counter', 'counter', 'counter'], ['left', 'left', 'left'], ['duck', 'right', 'duck']]) {
+test('each control always throws its own punch and travels for the specified time', () => {
+  assert.deepEqual(PUNCH, { left: 'hook', right: 'overhand', duck: 'body', counter: 'jab' });
+  assert.ok(T.PUNCH_SECONDS.left > T.PUNCH_SECONDS.counter);
+  for (const punch of Object.keys(PUNCH)) {
     const state = opened();
-    const events = landed(throwAll(state, punches));
-    assert.deepEqual(events.map((event) => event.punch), punches);
-    assert.equal(state.followUps, 3);
-    assert.equal(state.bestCombo, 4);
-    assert.equal(state.hits, 0);
-    assert.equal(state.chain, 1, 'only counters build the chain');
+    const start = state.time;
+    assert.deepEqual(step(state, punch), []);
+    while (state.queue.length) step(state);
+    assert.deepEqual(state.combo, [punch]);
+    assert.ok(Math.abs(state.time - DT - start - T.PUNCH_SECONDS[punch]) < 1e-9);
   }
 });
 
-test('mashing is never lost or punished: early presses queue, extra ones are dropped', () => {
-  const state = opened();
-  const { pressure } = state;
-  const events = step(state, 'counter', 'counter', 'counter', 'counter', 'counter', 'counter');
-  while (state.phase === 'recover') events.push(...step(state, 'counter'));
-  // And the last mashed press spills into the next punch.
-  events.push(...step(state, 'counter'), ...step(state, 'left'));
-  const punches = landed(events);
-  assert.equal(punches.length, T.COMBO_LENGTH);
-  assert.ok(punches.every((event) => event.quality === 'clean'), 'but it is never on the beat');
-  assert.equal(punches.at(-1).finish, true);
-  assert.equal(events.filter((event) => event.type === 'miss' || event.type === 'hit').length, 0);
-  assert.equal(state.chain, 1);
-  assert.ok(state.pressure > pressure - 12);
+test('no single button earns a finisher and a wrong order closes the opening', () => {
+  for (const punch of Object.keys(PUNCH)) {
+    const state = opened();
+    const events = throwAll(state, Array(6).fill(punch), 0);
+    assert.equal(events.at(-1).type, 'broken');
+    assert.ok(landed(events).every(event => !event.finish));
+    assert.ok(state.followUps <= 2);
+    assert.equal(state.damage, 1);
+    assert.equal(state.chain, 1);
+    assert.equal(canFollowUp(state), false);
+  }
 });
 
-test('punches leave at least COMBO_GAP apart', () => {
-  const state = opened();
-  step(state, 'left', 'right');
-  let last = state.time;
-  const gaps = [];
-  while (canFollowUp(state) && gaps.length < 2) {
-    if (landed(step(state)).length) { gaps.push(state.time - last); last = state.time; }
+test('a shared deadline charges every punch and rewards quicker input on longer strings', () => {
+  const long = ['counter', 'right', 'left', 'right'];
+  const fast = opened();
+  const start = fast.time;
+  const finisher = landed(throwAll(fast, long, 0)).at(-1);
+  assert.equal(finisher.name, 'Ship It');
+  const cost = long.reduce((sum, punch) => sum + T.PUNCH_SECONDS[punch], 0);
+  assert.ok(Math.abs(fast.time - DT - start - cost) < 1e-9);
+  const slow = opened();
+  throwAll(slow, long, 0.25);
+  assert.equal(slow.followUps, 3);
+  assert.equal(slow.damage, 1);
+  assert.equal(slow.phase, 'telegraph');
+  assert.equal(slow.queue.length, 0);
+  assert.equal(landed(throwAll(opened(), ['left', 'right', 'counter'], 0.25)).at(-1).name, 'Hotfix');
+});
+
+test('a punch exactly on the deadline lands, one tick later misses', () => {
+  const punches = ['counter', 'right', 'left', 'right'];
+  const travel = punches.reduce((sum, key) => sum + T.PUNCH_SECONDS[key], 0);
+  for (const extra of [0, DT]) {
+    const state = opened();
+    while (state.time - state.lastPress < T.COMBO_SECONDS - travel + extra - 1e-9) step(state);
+    const last = landed(throwAll(state, punches, 0)).at(-1);
+    assert.equal(last.finish, extra === 0);
   }
-  for (const gap of gaps) assert.ok(gap >= T.COMBO_GAP - DT * 1.5 && gap <= T.COMBO_GAP + DT * 2, `${gap}`);
 });
 
 test('on the beat a follow-up lands crisp and is worth half as much again', () => {
-  const [plain] = landed(throwAll(opened(), ['left'], 0.15));
-  const [crisp] = landed(throwAll(opened(), ['left'], 0.23));
+  const [plain] = landed(throwAll(opened(), ['left'], 0.09));
+  const [crisp] = landed(throwAll(opened(), ['left'], 0.18));
   const [late] = landed(throwAll(opened(), ['left'], 0.35));
   assert.deepEqual([plain.quality, crisp.quality, late.quality], ['clean', 'perfect', 'clean']);
   assert.equal(crisp.points, plain.points * 1.5);
@@ -79,7 +96,7 @@ test('on the beat a follow-up lands crisp and is worth half as much again', () =
 test('every named combination can be thrown, ends itself, pays its bonus and hurts twice as much', () => {
   for (const { name, punches } of COMBINATIONS) {
     const state = opened();
-    const last = landed(throwAll(state, punches, 0.15)).at(-1);
+    const last = landed(throwAll(state, punches, 0.10)).at(-1);
     assert.equal(last.name, name);
     assert.equal(last.finish, true);
     assert.equal(last.points, T.NAMED_BASE);
@@ -92,7 +109,7 @@ test('every named combination can be thrown, ends itself, pays its bonus and hur
 test('no combination hides inside another, and each fits the room there is', () => {
   for (const { name, punches } of COMBINATIONS) {
     assert.ok(punches.length >= 3 && punches.length <= T.COMBO_LENGTH, name);
-    for (let cut = 1; cut < punches.length; cut++) assert.equal(combinationFor(punches.slice(0, cut)), null, `${name} at ${cut}`);
+    for (let cut = 1; cut < punches.length; cut++) assert.ok(matchingCombo(punches.slice(0, cut)).punches.length > cut, `${name} at ${cut}`);
   }
   assert.equal(new Set(COMBINATIONS.map(({ name }) => name)).size, COMBINATIONS.length);
 });
@@ -137,7 +154,7 @@ test('nothing follows a missed opening or a punch taken', () => {
 test('a follow-up breaks up a flurry', () => {
   const state = opened({ flurryLeft: 2 });
   assert.equal(state.phaseDuration, T.RECOVER_FLURRY);
-  throwAll(state, ['left'], T.COMBO_GAP);
+  throwAll(state, ['left'], 0.1);
   assert.equal(state.flurryLeft, 0);
   assert.ok(state.phaseTime > 0.3);
 });
@@ -145,9 +162,9 @@ test('a follow-up breaks up a flurry', () => {
 test('a finisher can put him down, and a jab cannot', () => {
   const brink = { damage: T.KNOCKDOWN_COUNTERS - 2 };
   const jab = opened(brink);
-  throwAll(jab, ['left']);
+  throwAll(jab, ['counter']);
   assert.equal(jab.phase, 'recover');
-  const events = throwAll(jab, ['right', 'counter', 'left']);
+  const events = throwAll(jab, ['right', 'left', 'right']);
   assert.deepEqual(events.slice(-2).map((event) => event.type), ['follow-up', 'knockdown']);
   assert.equal(jab.damage, T.KNOCKDOWN_COUNTERS);
   assert.equal(jab.phase, 'knockdown');

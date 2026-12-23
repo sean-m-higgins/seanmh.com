@@ -28,6 +28,8 @@ export interface Actor {
 
 export interface FightScene {
   setMode(mode: Mode): void;
+  /** Give a replay its own actors, preserving the result and souvenir. */
+  setReplay(active: boolean): void;
   /** Has the photographers keep down while the page covers the apron they lean on. */
   clearApron(covered: boolean): void;
   handle(event: CombatEvent, state: GameState): void;

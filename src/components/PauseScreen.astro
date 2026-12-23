@@ -1,19 +1,21 @@
 ---
+import PunchGuide from "./PunchGuide.astro";
 import Arrow from "./Arrow.astro";
-import { COMBINATIONS } from "../scripts/game/combos.ts";
+import { COMBINATIONS, PUNCH } from "../scripts/game/combos.ts";
 import { woodStyle } from "../scripts/game/wood-type.ts";
 const KEY = {
-  left: { to: "left", key: "left", touch: "hook" },
-  right: { to: "right", key: "right", touch: "over" },
-  duck: { to: "down", key: "down", touch: "body" },
-  counter: { to: null, key: "space", touch: "punch" },
+  left: { to: "left", key: "left" },
+  right: { to: "right", key: "right" },
+  duck: { to: "down", key: "down" },
+  counter: { to: null, key: "space" },
 } as const;
 ---
 
 {/* closedby="none": Escape already means "back to the bout" to the game itself. */}
 <dialog id="screen-pause" {...{ closedby: "none" }} aria-labelledby="pause-heading">
   <h2 id="pause-heading" class="measure"><span class="wood worn" style={woodStyle("BETWEEN ROUNDS", 4.2)}>Between rounds</span></h2>
-  <p>The clock is stopped.</p>
+  <p id="corner-tip"></p>
+  <button id="change-drill" class="block-btn block-btn--line" type="button" aria-haspopup="dialog" hidden>Change drill</button>
   <button id="resume-btn" type="button" class="block-btn">Back to it</button>
   <div class="pause-row">
     <button id="pause-restart" type="button" class="block-btn block-btn--line">Start over</button>
@@ -21,8 +23,9 @@ const KEY = {
     <button id="pause-sound" type="button" class="block-btn block-btn--line">Sound <span class="on">on</span><span class="off">off</span></button>
   </div>
   <section class="combos" aria-labelledby="combos-heading">
-    <h3 id="combos-heading">After a counter, by name</h3>
-    <ul>
+    <h3 id="combos-heading">After a counter · one shared clock</h3>
+    <PunchGuide />
+    <ul class="recipes">
       {COMBINATIONS.map(({ name, punches }) => (
         <li data-combo={name}>
           <b>{name}</b>
@@ -30,7 +33,7 @@ const KEY = {
             const { to, key } = KEY[punch];
             return <kbd>{to ? <><Arrow to={to} /><span class="sr-only">{key} </span></> : key}</kbd>;
           })}</span>
-          <span class="for-touch">{punches.map((punch) => KEY[punch].touch).join(", ")}</span>
+          <span class="for-touch">{punches.map((punch) => PUNCH[punch]).join(", ")}</span>
         </li>
       ))}
     </ul>
@@ -67,6 +70,7 @@ const KEY = {
 
   #screen-pause h2 { color: var(--cream); }
   #screen-pause .wood { display: block; }
+  #change-drill { font-size: 1.5rem; }
   #resume-btn { min-height: 4rem; font-size: 2.25rem; }
   .pause-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
   .pause-row .block-btn { font-size: 1.375rem; gap: 0.3em; }
@@ -88,8 +92,8 @@ const KEY = {
   #screen-pause kbd .arrow { width: 0.9rem; height: 0.9rem; }
   .combos { border-top: 4px solid var(--cream); padding-top: 0.6rem; }
   .combos h3 { font: 400 1.5rem/1 var(--font-display); text-transform: uppercase; color: var(--cream); }
-  .combos ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 1.25rem; margin-top: 0.6rem; }
-  .combos li { display: grid; align-content: start; gap: 0.25rem; min-width: 0; }
+  .recipes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 1.25rem; margin-top: 0.6rem; }
+  .recipes > li { display: grid; align-content: start; gap: 0.25rem; min-width: 0; }
   .combos b { font: 400 1.25rem/1 var(--font-display); text-transform: uppercase; color: var(--cream-2); }
   /* Landed once, inked for good. */
   .combos [data-landed] b { color: var(--accent-hot, #f06a55); }

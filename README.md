@@ -3,8 +3,8 @@
 A 2D boxing game, and the 2D game version of seanmh.com. Read the punch, slip
 or duck, then counter inside the opening and follow it with a combination. Clean counters build the multiplier,
 the opponent's heat and the pressure meter; standing around drains it until the
-final bell. Ten counters put an opponent down and the next one on the card
-steps in.
+final bell. Ten notches put an opponent down and the next one on the card
+steps in. Each counter earns one notch and finishers add extra.
 
 It is drawn as a living screen-printed fight poster. Everything on the canvas
 is painted as densities of three spot inks, and a WebGL2 "press" prints those
@@ -24,14 +24,60 @@ crowd and sound are all code.
 
 The bout pauses by itself when the window loses focus or the tab is hidden.
 
+On menus, use left or right on a gamepad to move between buttons and the
+bottom face button to select one.
+
+## Training gym
+
+Choose Training gym on the title screen to repeat a left straight, right
+straight or hook. Defend and land a counter for one rep. To practice a named
+combination, duck the hook, counter and follow the prompts for each punch.
+The count advances only on a complete combination. Pause to change drills or
+quit. Restart resets the count for the current drill.
+
+Practice uses the same combat rules with unlimited pressure and a fixed
+partner. It never saves a score, unlocks a combination, advances the ranked
+bout seed or contacts the leaderboard.
+
+## Opponents and replay
+
+The six opponents favor different punch sequences. Pause for a scouting
+tip, or watch the next opponent's introduction. When a boxer has a preferred
+follow-up, it comes 75% of the time. The timing windows, heat and scoring
+rules are shared across the roster.
+
+After a bout, select Replay to watch one exchange at half speed. The last
+knockdown takes priority, followed by the highest-scoring combination,
+the best counter, then the last hit or final exchange. Stop playback with
+Escape or the replay button, or go directly into a rematch. The highlight
+stays in memory only until the next bout.
+
 ## Combinations
 
-A counter that lands leaves him open, and for as long as the gold card is up the
-same four controls throw punches instead: `←` a hook, `→` an overhand, `↓` to
-the body, `Space` a straight. Up to four follow a counter. Early presses queue
-and nothing is punished, so hammering any key works. A punch thrown on the beat,
-as the line on the card burns down to the thick part, lands crisp and pays half
-as much again.
+After a dodge, counter on gold. The opening starts at 390 ms and shrinks
+to 190 ms at full heat after the warmup. The perfect band is the last
+45–105 ms before the opening closes.
+
+After the counter each button throws one fixed punch.
+
+| Punch | Keyboard | Time |
+| --- | --- | --- |
+| Jab | Space or J | 125 ms |
+| Body shot | ↓ or S | 175 ms |
+| Right overhand | → or D | 225 ms |
+| Left hook | ← or A | 250 ms |
+
+Start before the opponent recovers (420 ms, or 160 ms in a flurry).
+The whole combination has **1.05 seconds from the counter**, including
+the first reaction and all punch travel. Press ahead while the previous
+punch is travelling. For example, Ship It takes 825 ms of glove time, so
+only 225 ms are available for the first press and any idle gaps combined.
+Hit-stop pauses the fight clock. Presses 125–190 ms apart land crisp and
+pay 50% extra.
+
+Every follow-up must continue one of the sequences below. A wrong input
+ends the combination without taking away punches already scored.
+The gold card shows queued inputs in lighter ink and landed punches in solid ink.
 
 | Named combination | After a counter |
 | --- | --- |
@@ -42,8 +88,7 @@ as much again.
 | Code Freeze | `Space` `Space` `↓` `←` |
 | Ship It | `Space` `→` `←` `→` |
 
-The fourth punch, or the last of a named combination, is a finisher: one notch
-toward the knockdown, or two with a name. Follow-ups are multiplied by the chain
+Completing a named combination adds two notches toward the knockdown. Follow-ups are multiplied by the chain
 but do not build it. The pause card lists the combinations and marks the ones
 this player has landed. The list is `combos.ts`; no combination may be the start
 of another.
@@ -64,6 +109,8 @@ All paths are under `src/scripts/game/`.
 | --- | --- |
 | Rules, pure and seeded | `combat.ts`, `combos.ts`, `tuning.ts`, `rng.ts`, `roster.ts` |
 | Time: fixed 120 Hz steps, hit-stop, slow motion | `loop.ts` |
+| Practice drills and coaching | `gym.ts` |
+| Highlight selection and playback | `replay.ts` |
 | Modes and wiring | `main.ts` |
 | Keyboard, touch, swipes, gamepad | `input.ts` |
 | The player on the title, and in the balance tests | `bot.ts` |

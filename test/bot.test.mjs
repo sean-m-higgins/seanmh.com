@@ -101,7 +101,7 @@ test('the error rate is what makes a bot go the wrong way', () => {
 
 // The global board only means something while everyone fights by the same numbers.
 // If this fails, a rule or a tuning value has changed: decide that on purpose.
-test('the balance is the one the leaderboard was opened with', () => {
+test('seeded balance stays stable with the shorter counter and perfect windows', () => {
   const total = { score: 0, counters: 0, perfects: 0, hits: 0, misses: 0, maxChain: 0, time: 0 };
   for (let seed = 1; seed <= 40; seed++) {
     const rand = mulberry32(seed);
@@ -120,6 +120,6 @@ test('the balance is the one the leaderboard was opened with', () => {
   }
   total.time = Math.round(total.time);
   assert.deepEqual(total, {
-    score: 322990, counters: 1394, perfects: 1231, hits: 90, misses: 177, maxChain: 8, time: 1653,
+    score: 327840, counters: 1486, perfects: 1112, hits: 98, misses: 194, maxChain: 8, time: 1636,
   });
 });

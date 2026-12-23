@@ -7,6 +7,7 @@ import { T } from "../scripts/game/tuning.ts";
 <div id="hud" class="screen">
   <h1 class="sr-only">The bout</h1>
   <div class="masthead">
+    <p id="gym-tally"><span>Gym</span> <b id="gym-label"></b> <span id="gym-reps" aria-live="polite"></span></p>
     <p class="tally">
       <span class="sr-only">Score </span><span id="hud-score">0</span>
       <span id="hud-chain" data-hot="false">×1.0</span>
@@ -52,8 +53,8 @@ import { T } from "../scripts/game/tuning.ts";
   <div id="touch-controls" role="group" aria-label="Boxing controls">
     <button type="button" data-action="left"><Arrow to="left" /><span class="guard">slip<span class="sr-only"> left</span></span><span class="attack">hook</span></button>
     <button type="button" data-action="duck"><Arrow to="down" /><span class="guard">duck</span><span class="attack">body</span></button>
-    <button type="button" data-action="right"><Arrow to="right" /><span class="guard">slip<span class="sr-only"> right</span></span><span class="attack">over</span></button>
-    <button type="button" data-action="counter"><span class="guard">Counter</span><span class="attack">Punch</span></button>
+    <button type="button" data-action="right"><Arrow to="right" /><span class="guard">slip<span class="sr-only"> right</span></span><span class="attack">Overhand</span></button>
+    <button type="button" data-action="counter"><span class="guard">Counter</span><span class="attack">Jab</span></button>
   </div>
 
   <p id="hud-say" class="sr-only" role="status"></p>
@@ -312,6 +313,7 @@ import { T } from "../scripts/game/tuning.ts";
       grid-template: "left duck right . counter" 8rem / 4rem 4rem 4rem 1fr 8.25rem;
     }
     [data-action="counter"] { font-size: 2.25rem; }
+    [data-action="right"] .attack { font-size: 1.125rem; }
     .calls { top: 0; width: 9rem; }
     .calls--you { left: -9rem; }
     .calls--them { right: -8.5rem; }
@@ -329,6 +331,29 @@ import { T } from "../scripts/game/tuning.ts";
     #hud-beat { inset: 0 0 auto; height: calc(var(--safe-t) + var(--mast) + var(--clock) + 1.5rem); }
     .snipe { padding-top: var(--safe-t); transform: translateY(-101%); }
     #beat-line { font-size: 1.375rem; }
+  }
+
+  #gym-tally { display: none; }
+  body[data-training] .masthead { grid-template: "practice house" 1fr / 1fr auto; }
+  body[data-training] .masthead > :not(#gym-tally, .house),
+  body[data-training] #hud-pressure { display: none; }
+  body[data-training] #gym-tally {
+    display: flex;
+    align-items: center;
+    gap: 0.55em;
+    font-size: clamp(1.4rem, 5.7vw, 2.6rem);
+    color: var(--cream-2);
+  }
+  #gym-tally b { color: var(--cream); font-weight: 400; }
+  #gym-reps { white-space: nowrap; }
+  body[data-training] #hud-hint { font-size: clamp(1.25rem, min(6vw, 4vh), 2.6rem); }
+  @media (hover: none) and (pointer: coarse) and (min-aspect-ratio: 1) and (max-height: 480px) {
+    body[data-training] #hud-hint {
+      inset: calc(var(--mast) + var(--safe-t)) 0 auto;
+      padding: 0.15rem;
+      min-height: 1.75rem;
+      font-size: 1.25rem;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

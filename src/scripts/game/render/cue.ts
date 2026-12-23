@@ -22,7 +22,7 @@ const SIGN_Y = 146;
 const FUSE_Y = 215;
 /** Fuse length per second, each side. Constant, so the burn always looks the same speed. */
 const DEFENSE_BURN = 92;
-const COUNTER_BURN = 196;
+const COUNTER_BURN = 270;
 const FUSE_THIN = 5;
 const FUSE_THICK = 18;
 const FUSE_GAP = 3;
@@ -183,10 +183,11 @@ export function createCue(inks: Inks, reducedMotion: boolean): Cue {
     trace(context, SLAB);
     context.fill();
     for (let slot = 0; slot < T.COMBO_LENGTH; slot++) {
-      const punch = state.combo[slot];
+      const landed = state.combo[slot];
+      const punch = landed ?? state.queue[slot - state.combo.length]?.punch;
       context.save();
       context.translate((slot - (T.COMBO_LENGTH - 1) / 2) * SLOT, -14);
-      context.fillStyle = inks("key", punch ? 1 : 0.35);
+      context.fillStyle = inks("key", landed ? 1 : punch ? 0.6 : 0.25);
       if (punch && punch !== "counter") {
         context.scale(GLYPH, GLYPH);
         trace(context, ARROWS[punch]);
@@ -199,8 +200,8 @@ export function createCue(inks: Inks, reducedMotion: boolean): Cue {
       context.restore();
     }
     context.translate(0, 31);
-    const beat = (since: number) => Math.max(0, state.phaseDuration - since);
-    fuse(context, state.phaseTime, COUNTER_BURN, beat(T.BEAT_MAX), beat(T.BEAT_MIN), inks("key"), inks("gold", 0.45));
+    const beat = (since: number) => Math.max(0, state.phaseTime + state.time - state.lastPress - since);
+    fuse(context, state.phaseTime, 105 / state.phaseDuration, beat(T.BEAT_MAX), beat(T.BEAT_MIN), inks("key"), inks("gold", 0.45));
     context.restore();
   }
 

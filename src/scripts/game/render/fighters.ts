@@ -1,3 +1,4 @@
+import { PUNCH } from "../combos.ts";
 import { bellRung, type Action, type AttackKind, type CombatEvent, type Defense, type GameState } from "../combat.ts";
 import { T } from "../tuning.ts";
 import { OPPONENTS, PLAYER, THEIRS, type Fighter } from "./cast.ts";
@@ -385,13 +386,9 @@ const ANSWERS: Record<Defense, { clean: readonly Blow[]; perfect: readonly Blow[
   duck: { clean: ["body", "cross"], perfect: ["uppercut", "overhand"] },
 };
 
-/**
- * What a follow-up is, by the control that throws it. Two of a kind change hands,
- * so a pair of straights is a one-two and a pair to the body is a dig and a rip.
- */
-const FOLLOW_UPS: Record<Action, readonly [Blow, Blow]> = {
-  counter: ["jab", "cross"], left: ["hook", "hook"], right: ["overhand", "overhand"], duck: ["dig", "body"],
-};
+// A replay starts mid-bout, without the preceding blow that broke a tie.
+// Keep the chosen counter for exactly as long as its combat event survives.
+const counters = new WeakMap<CombatEvent, Blow>();
 
 /** Where a punch goes when it finds nobody: short of the head, or over it, with air between. */
 const MISS: Point = { x: 412, y: 242 };
@@ -452,14 +449,15 @@ export function createFighters(reducedMotion: boolean): Fighters {
   }
 
   function followUp(punch: Action, finish: boolean, heavy: boolean, state: GameState): void {
-    const [first, second] = FOLLOW_UPS[punch];
-    const blow = finish && punch === "counter" ? "uppercut" : first === lastBlow ? second : first;
-    land(blow, finish ? player.moves.counter : player.moves.followUp, heavy, state);
+    land(PUNCH[punch], finish ? player.moves.counter : player.moves.followUp, heavy, state);
   }
 
-  function counter(quality: "clean" | "perfect", state: GameState): void {
+  function counter(event: Extract<CombatEvent, { type: "counter" }>, state: GameState): void {
+    const { quality } = event;
     const answers = ANSWERS[stance][quality];
-    const blow = answers[0] === lastBlow || (quality === "clean" && state.counters % 3 === 0) ? answers[1] : answers[0];
+    const vary = answers[0] === lastBlow || (quality === "clean" && state.counters % 3 === 0);
+    const blow = counters.get(event) ?? answers[vary ? 1 : 0];
+    counters.set(event, blow);
     land(blow, player.moves.counter, quality === "perfect", state);
   }
 
@@ -515,7 +513,7 @@ export function createFighters(reducedMotion: boolean): Fighters {
           player.play(player.moves.dodge[event.defense], 0.13);
           break;
         case "counter":
-          counter(event.quality, state);
+          counter(event, state);
           break;
         case "follow-up":
           followUp(event.punch, event.finish, event.quality === "perfect" || event.name !== null, state);
@@ -587,6 +585,13 @@ export function createFighters(reducedMotion: boolean): Fighters {
         opponent.play(opponent.moves.rest, 0.5);
       }
 
+      // Pull back into the next punch's loaded pose during its travel time.
+      // Impact still owns the contact drawing, including on replay.
+      const nextPunch = state.queue[0];
+      if (!reducedMotion && state.phase === "recover" && nextPunch) {
+        const track = player.moves.followUp[PUNCH[nextPunch.punch]];
+        if (!player.driven) player.play(track, T.PUNCH_SECONDS[nextPunch.punch] * 0.8, true);
+      } else if (player.driven) player.play(player.moves.rest, 0.15);
       player.striking = playerSmear();
       opponent.striking = opponent.driven && thrown > WOUND ? (state.attack.kind === "right-straight" ? "far" : "near") : null;
 

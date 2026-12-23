@@ -54,12 +54,24 @@ test("a score is kept even when R comes before the card does", async ({ page }) 
   await expect(page.locator("#start-best")).toContainText(score.toLocaleString("en-US"));
 });
 
-test("ten counters bring in the next opponent", async ({ page }) => {
+test("ten counters bring in the next opponent and save the knockdown for replay", async ({ page }) => {
   await startBout(page);
   const first = await page.locator("#hud-foe").textContent();
   await fight(page, 10, byKeyboard(page));
   await expect(page.locator("#hud-foe")).not.toHaveText(first ?? "", { timeout: 8_000 });
   await expectMode(page, "bout");
+  await page.keyboard.press("p");
+  await expect(page.locator("#corner-tip")).toContainText("Kid Latency");
+  await page.keyboard.press("p");
+  await expectMode(page, "over", 40_000);
+  await page.setViewportSize({ width: 844, height: 390 });
+  const replay = page.locator("#replay-btn");
+  await expect(replay).toContainText("Knockdown");
+  await replay.click();
+  await expect(page.locator(".record")).toBeHidden();
+  await expect(page.locator("#over-restart")).toBeInViewport();
+  await expect(page.locator(".record")).toBeVisible({ timeout: 12_000 });
+  await expect(page.locator("#over-dropped")).toHaveText("1");
 });
 
 test("a tap at the final bell does not skip the score", async ({ page }) => {
@@ -210,4 +222,19 @@ test("a gamepad can start, fight and pause", async ({ page }) => {
   await expect.poll(() => numberIn(page.locator("#hud-score"))).toBeGreaterThanOrEqual(200);
   await press(9);
   await expectMode(page, "paused");
+  await press(15);
+  await press(15);
+  await expect(page.locator("#quit-btn")).toBeFocused();
+  await press(0);
+  await expectMode(page, "title");
+  await press(15);
+  await press(0);
+  await expect(page.locator("#screen-gym")).toBeVisible();
+  await press(15);
+  await press(0);
+  await expect(page.locator("#gym-label")).toHaveText("Slip left");
+  await expect(page.locator("#stage")).toHaveAttribute("data-cue", "left");
+  await press(14);
+  await press(0);
+  await expect(page.locator("#gym-reps")).toHaveText("1 rep");
 });
