@@ -211,7 +211,7 @@
 
   <li>
     <span class="priority done">Done</span><strong>Fix Halfpipe state and lifecycle bugs, then establish tests.</strong>
-    Shipped December 22, 2026 (<code>ae1bc49</code>): pumping has its own pose, controls are released on focus loss, and 306 unit and 27 browser tests cover the listed cases, including the client/server plausibility contract. Running them in CI belongs to the CI item below.
+    Shipped December 22, 2026 (<code>ae1bc49</code>): pumping has its own pose, controls are released on focus loss, and the test suite covers the listed cases, including the client/server plausibility contract. Running them in CI belongs to the CI item below.
   </li>
 
   <li>
@@ -297,6 +297,14 @@
   <p class="criteria"><strong>Review cadence:</strong> release day technical gates; T+7 crawl/render checks; T+28 selected canonical and query trend review; T+56–84 rolling performance comparison; quarterly fact, link, structured-data, sitemap, crawler-policy, and freshness audit.</p>
 </details>
 
+<h2 id="halfpipe">Version D — Halfpipe</h2>
+<p>Released December 23, 2026 on <code>version/d-3d-game</code> (<code>7d2558a</code>). Ranked physics, scoring, the clock and saved recordings remain compatible. See <a href="https://github.com/sean-m-higgins/seanmh.com/wiki/Halfpipe-Game">Halfpipe Game</a> for controls and verification notes.</p>
+<ol class="todo">
+  <li><span class="priority done">Done</span><strong>Ghost challenges.</strong> Share a timed run of up to ten minutes by link. The game verifies the target through replay and preserves the recipient’s personal ghost. Invalid links still allow ordinary play.</li>
+  <li><span class="priority done">Done</span><strong>Cinematic replay.</strong> Scrub a full run, switch among four cameras and export a selected interval. The best-trick shortcut remains available. Reduced-motion playback waits for Play.</li>
+  <li><span class="priority done">Done</span><strong>Practice mode.</strong> Ride without a timer, get rotation and grab feedback after each landing and switch to a fresh timed run. Practice leaves scores, ghosts, history and the leaderboard untouched.</li>
+</ol>
+
 <h2>Version E — Counter</h2>
 <p>The rebuild, combinations and responsive layout fixes shipped on December 22, 2026 (<code>375f86e</code>, <code>0021c44</code>, <code>bd5746d</code>). See <code>wiki/Counter-Game.md</code> for the current game and verification notes.</p>
 <p>Open ideas</p>
@@ -325,7 +333,7 @@
 <ol class="todo">
   <li><span class="priority">P1</span><strong>a-scroll interaction hardening.</strong> Track the initiating primary <code>pointerId</code> through tap gestures so a second touch cannot complete the first. Wrap theme storage reads/writes so denied storage cannot break initialization or toggling. Add fine-pointer, coarse-pointer, multitouch-cancel, and storage-denial tests.</li>
   <li><span class="priority">P1</span><strong>b-card performance and lifecycle.</strong> Defer Three.js until after first content render/idle/intent, profile the 4,000–16,000-particle loop and per-frame randomness, and clear pointer-bowing state on visibility/cancellation paths.</li>
-  <li><span class="priority">P1</span><strong>Game persistence, accessibility, and lifecycle.</strong> Counter now validates saved data and tests input and leaderboard behavior. Verify cleanup across repeated starts, pauses and exits. Halfpipe’s share shipped December 22, 2026.</li>
+  <li><span class="priority">P1</span><strong>Game persistence, accessibility, and lifecycle.</strong> Counter now validates saved data and tests input and leaderboard behavior. Verify cleanup across repeated starts, pauses and exits. Halfpipe added ghost links and custom clip exports on December 23, 2026.</li>
   <li><span class="priority">P1</span><strong>Nexus cleanup and bundle work.</strong> Replace deprecated <code>THREE.Clock</code>, remove unused inherited components/variables such as <code>isEducation</code>, dynamically import Three.js after the fallback HTML is usable, and decide/document the accepted bundle budget.</li>
   <li><span class="priority">P1</span><strong>Version/route single source of truth.</strong> Validate names, origins, public controls, path apps, Nexus destinations, sitemap entries, and dev-proxy mappings from one manifest or one shared table of tests.</li>
   <li><span class="priority">P1</span><strong>Refresh branch READMEs and operating docs.</strong> Replace the copied Halfpipe README and Astro-starter Nexus README; update the content README for all enforced consumers; keep main README, wiki, ports, Node requirements, and deployment behavior aligned. Remove obsolete Vercel configuration where Cloudflare is the only supported path.</li>
