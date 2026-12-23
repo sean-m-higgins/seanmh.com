@@ -307,3 +307,82 @@ describe("reduced motion", () => {
     expect(g.last().frame).toEqual(still);
   });
 });
+
+describe("practice", () => {
+  test("a long session and restarts leave ranked runs untouched", async () => {
+    const g = await dropIn();
+    g.finishRun();
+    const saved = [...g.store];
+    g.actions().start(true);
+    g.play(180, 10);
+    expect(g.last().frame.time).toBeCloseTo(180, 1);
+    expect(g.last().ghost).toBeNull();
+    g.actions().start();
+    g.play(65, 10);
+    expect(g.screens.at(-1)).toBe("play");
+    expect(g.results).toHaveLength(1);
+    expect([...g.store]).toEqual(saved);
+    g.actions().start(false);
+    g.play(1);
+    expect(g.last().frame.clock).toBeCloseTo(39, 1);
+    expect(g.last().ghost).not.toBeNull();
+    g.finishRun();
+    expect(g.results).toHaveLength(2);
+  });
+});
+
+describe("cinema", () => {
+  test("seeks to the same pose in either direction without replaying skipped events", async () => {
+    const g = await dropIn({ reducedMotion: true });
+    g.finishRun();
+    const saved = [...g.store];
+    expect(g.openCinema()).toBeGreaterThan(3600);
+    const c = g.cinema();
+    g.stageEvents.length = 0;
+    c.seek(1200);
+    g.play(1);
+    const pose = g.last().frame;
+    expect(pose.time).toBeCloseTo(10, 6);
+    c.seek(3600);
+    g.play(1);
+    c.seek(1200);
+    g.play(1);
+    expect(g.last().frame).toEqual(pose);
+    expect(g.stageEvents).toEqual([]);
+    g.closeCinema();
+    g.play(1);
+    expect(g.last().frame.phase).toBe("air");
+    expect([...g.store]).toEqual(saved);
+  });
+
+  test("records the chosen interval at normal speed and stops on the out point", async () => {
+    const g = await dropIn();
+    g.finishRun();
+    g.openCinema();
+    const c = g.cinema();
+    c.angle("side");
+    const file = c.exportClip(600, 840);
+    g.play(1);
+    expect(g.last().frame.time).toBeCloseTo(6, 1);
+    expect(g.angles.at(-1)).toBe("side");
+    g.play(2);
+    await expect(file).resolves.toBe(g.clip.file);
+    expect(g.last().frame.time).toBeCloseTo(7, 6);
+    expect(g.results).toHaveLength(1);
+  });
+
+  test("closing or hiding while filming discards the partial clip", async () => {
+    const g = await dropIn();
+    g.finishRun();
+    g.openCinema();
+    const file = g.cinema().exportClip(0, 240);
+    g.play(0.5);
+    g.setHidden(true);
+    await expect(file).resolves.toBeNull();
+    g.setHidden(false);
+    const retry = g.cinema().exportClip(0, 240);
+    g.closeCinema();
+    await expect(retry).resolves.toBeNull();
+    expect(g.clip.recording).toBe(false);
+  });
+});

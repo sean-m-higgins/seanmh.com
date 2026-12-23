@@ -3,6 +3,7 @@
 // off two things: a Frame every draw, and GameEvents as they happen.
 
 import { createAudio } from "./audio/audio";
+import { createPlayback } from "./playback";
 import { mulberry32, hashSeed, todayString } from "./rng";
 import { createStage, type Stage, type StageOptions } from "./render/stage";
 import { Bot } from "./sim/bot";
@@ -11,6 +12,7 @@ import { Recorder, ReplayPlayer, SLOW_MO, quantize } from "./sim/replay";
 import { Simulation, type GameEvent } from "./sim/simulation";
 import type { InputState } from "./sim/state";
 import { T } from "./sim/tuning";
+import { createChallenge } from "./ui/challenge";
 import { startClip } from "./ui/clip";
 import { createInput } from "./ui/input";
 import { load, loadGhost, saveGhost, saveRun } from "./ui/storage";
@@ -18,13 +20,9 @@ import { createUi } from "./ui/ui";
 
 type Mode = "title" | "play" | "paused" | "replay";
 
-/** Steps shown either side of the best trick in the results replay. */
-const LEAD_IN = 150;
-const LEAD_OUT = 90;
-
 export interface Game {
   /** Drop in, from any screen. */
-  start(): void;
+  start(practice?: boolean): void;
 }
 
 let booting: Promise<Game> | null = null;
@@ -40,6 +38,7 @@ async function create(): Promise<Game> {
   const lab = location.hash.startsWith("#lab") ? new URLSearchParams(location.hash.slice(4)) : null;
   const rand = mulberry32(hashSeed(lab ? "lab" : todayString()));
 
+  const challenge = createChallenge();
   const stage: Stage = await createStage(canvas, {
     rand,
     reducedMotion,
@@ -52,6 +51,7 @@ async function create(): Promise<Game> {
   const view = new FrameView();
   const ghostView = new FrameView();
   let mode: Mode = "title";
+  let practice = false;
   let frozenDrawn = false;
   let heat = 0;
   let acc = 0;
@@ -70,10 +70,9 @@ async function create(): Promise<Game> {
     stage.event(e, view.frame);
     if (e.type === "over") finish();
   };
-  /** Set while a simulation is being fast-forwarded: nobody saw those events happen. */
-  let quiet = true;
+  let quiet = true; // skip events from the title’s initial fast-forward
   const shown = (e: GameEvent): void => {
-    if (quiet || e.type === "over") return; // the finale has been heard; the replay is only the trick
+    if (quiet || e.type === "over") return; // the finale has already been heard
     stage.event(e, view.frame);
     if (mode === "replay") audio.event(e, view.frame);
   };
@@ -92,12 +91,11 @@ async function create(): Promise<Game> {
   const demo = new Simulation(shown);
   const bot = new Bot(rand, 0.9);
 
-  // --- The results replay ---
-  let replay: ReplayPlayer | null = null;
-  /** Steps spent on the last frame, when the trick ends the run and leaves no footage after it. */
-  let held = 0;
-  /** Set while a clip is recording. Call with whether it reached the end of the trick. */
-  let clipDone: ((complete: boolean) => void) | null = null;
+  const playback = createPlayback(stage, view, reducedMotion, shown, () => startClip(canvas, audio.stream), () => {
+    frozenDrawn = false;
+    acc = 0;
+    rate = 1;
+  });
 
   const ui = createUi({
     start,
@@ -109,31 +107,17 @@ async function create(): Promise<Game> {
       audio.setMuted(!audio.muted);
       ui.setMuted(audio.muted);
     },
-    async recordClip() {
-      if (!replay || !highlight || clipDone) return null;
-      const clip = startClip(canvas, audio.stream);
-      if (!clip) return null;
-      stage.setShot("clip");
-      const complete = await new Promise<boolean>((done) => {
-        clipDone = done;
-        rewind();
-      });
-      if (mode === "replay") stage.setShot("replay");
-      clipDone = null;
-      if (!complete && still()) {
-        rewind();
-        frozenDrawn = false;
-      }
-      const file = await clip.stop();
-      return complete ? file : null;
-    },
+    recordClip: playback.recordHighlight,
   });
   ui.setMuted(audio.muted);
 
   const controls = createInput({
     steerZone: canvas,
     pumpBtn: document.getElementById("pump-btn"),
-    onCommand: ui.command,
+    onCommand(command) {
+      if (!playback.active) ui.command(command);
+      else playback.command(command);
+    },
   });
 
   function setMode(next: Mode): void {
@@ -144,19 +128,22 @@ async function create(): Promise<Game> {
     stage.setShot(next === "paused" ? "play" : next);
   }
 
-  function start(): void {
+  function start(untimed = practice): void {
     if (lost) return;
     audio.unlock();
-    clipDone?.(false);
-    replay = null;
+    playback.reset();
+    practice = untimed;
+    ui.setPractice(practice);
     bestPoints = 0;
     highlight = null;
     acc = 0;
     heat = 0;
     rate = 1;
     recorder.reset();
-    const saved = loadGhost();
-    ghost = saved?.score === best ? new ReplayPlayer(saved) : null;
+    const opponent = challenge.start(practice);
+    const saved = practice || opponent ? null : loadGhost();
+    const against = opponent ?? (saved?.score === best ? saved : null);
+    ghost = against ? new ReplayPlayer(against) : null;
     setMode("play");
     sim.reset();
     view.snap(sim.st);
@@ -171,11 +158,8 @@ async function create(): Promise<Game> {
     if (outcome.isNewBest) saveGhost(rec);
     best = outcome.best;
     ghost = null;
-    if (highlight) {
-      replay = new ReplayPlayer(rec, shown);
-    }
     setMode("replay");
-    rewind();
+    playback.load(rec, highlight);
     ui.results({
       ...outcome,
       score: st.score,
@@ -185,25 +169,18 @@ async function create(): Promise<Game> {
       topChain: sim.topChain,
       seconds: Math.round(st.time),
     });
+    challenge.results(rec);
   }
 
-  /** With reduced motion the results show the middle of the trick, until a clip is asked for. */
-  const still = (): boolean => mode === "replay" && reducedMotion && !clipDone;
-
-  function rewind(): void {
-    if (!replay || !highlight) return;
-    quiet = true;
-    held = 0;
-    replay.seek(still() ? (highlight.from + highlight.to) >> 1 : Math.max(0, highlight.from - LEAD_IN));
-    quiet = false;
-    view.snap(replay.sim.st);
-  }
+  const still = (): boolean => mode === "replay" && playback.still();
 
   // --- One fixed step of whatever is on screen ---
   function step(): void {
     if (mode === "play") {
       quantize(controls, input);
-      recorder.push(sim.steps, input);
+      // Practice never records inputs or reaches the end-of-run save path.
+      if (practice) sim.st.clock = T.CLOCK_START;
+      else recorder.push(sim.steps, input);
       sim.step(input);
       if (sim.st.phase === "over") return; // finish() has already moved on to the replay
       view.advance(sim.st);
@@ -219,28 +196,21 @@ async function create(): Promise<Game> {
         view.snap(demo.st);
       }
       view.advance(demo.st);
-    } else if (mode === "replay" && replay && highlight) {
-      if (still()) return;
-      if (replay.done) held++;
-      else replay.step();
-      view.advance(replay.sim.st);
-      if (replay.sim.steps + held >= highlight.to + LEAD_OUT) {
-        clipDone?.(true);
-        clipDone = null;
-        rewind();
-      }
+    } else if (mode === "replay") {
+      playback.step();
     }
   }
 
   /** Whichever simulation is on screen, with the input driving it. */
   function source(): [Simulation, InputState] {
     if (mode === "title") return [demo, bot.input];
+    const replay = playback.player;
     if (mode === "replay" && replay) return [replay.sim, replay.input];
     return [sim, input];
   }
 
   function easeRate(dt: number): void {
-    const want = mode === "replay" && replay?.sim.st.phase === "air" ? SLOW_MO : 1;
+    const want = !playback.active && playback.player?.sim.st.phase === "air" ? SLOW_MO : 1;
     rate += (want - rate) * (1 - Math.exp(-7 * dt));
   }
 
@@ -259,6 +229,7 @@ async function create(): Promise<Game> {
     const f = view.sample(from.st, using, alpha, heat);
     const g: Frame | null = ghost && ghostView.sample(ghost.sim.st, ghost.input, alpha, heat);
     if (mode === "play") ui.frame(f, best);
+    if (mode === "replay") playback.frame();
     // Nobody is riding in a still, so nothing rushes past
     audio.update(still() ? { ...f, phase: "over", speed: 0, height: 0, spinVel: 0, netRot: 0, grabbing: false } : f, rate);
     // The soundtrack still needs updates while the 3D scene is stationary.
@@ -291,7 +262,7 @@ async function create(): Promise<Game> {
   document.addEventListener("visibilitychange", () => {
     last = performance.now();
     if (document.hidden) {
-      clipDone?.(false); // the recorder would keep rolling on a frozen canvas
+      playback.suspend();
       if (mode === "play") setMode("paused");
     }
     if (!lost) audio.setMode(document.hidden ? "paused" : mode);
@@ -305,7 +276,7 @@ async function create(): Promise<Game> {
   stage.onLost(() => {
     lost = true;
     cancelAnimationFrame(frameId);
-    clipDone?.(false);
+    playback.reset();
     mode = "title"; // where pause and restart mean nothing
     audio.setMode("paused");
     ui.show("fallback");
@@ -358,7 +329,7 @@ async function create(): Promise<Game> {
       /** Let the autopilot play the real run to the end: results, ghost, replay. */
       autoplay(boldness = 0.9, seed = 1, stopAtSeconds = Infinity) {
         const pilot = new Bot(mulberry32(seed), boldness);
-        start();
+        start(false);
         while (mode === "play" && sim.st.time < stopAtSeconds) {
           Object.assign(controls, pilot.think(sim.st));
           step();

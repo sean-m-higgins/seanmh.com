@@ -6,6 +6,7 @@ import * as THREE from "three/webgpu";
 import type { Frame } from "../sim/frame";
 import type { GameEvent } from "../sim/simulation";
 import { createCameraRig, type Shot } from "./camera";
+import type { ReplayShot } from "./framing";
 import { createLighting } from "./lighting";
 import type { PartContext, QualityTier, WorldPart } from "./part";
 import { createPost, type Post } from "./post";
@@ -33,6 +34,7 @@ export interface Stage {
   readonly backend: "webgpu" | "webgl2";
   readonly quality: QualityTier;
   setShot(shot: Shot): void;
+  setCinema(angle: ReplayShot, seek?: boolean): void;
   event(e: GameEvent, frame: Readonly<Frame>): void;
   /** `dt` is world time (slowed in replays, 0 when frozen); `realDt` is wall time. */
   render(frame: Readonly<Frame>, ghost: Readonly<Frame> | null, dt: number, realDt: number): void;
@@ -159,6 +161,11 @@ export async function createStage(canvas: HTMLCanvasElement, opts: StageOptions)
       shot = next;
       rig.setShot(next);
     },
+    setCinema(angle, seek = true) {
+      shot = "cinema";
+      rig.setCinema(angle);
+      if (seek) rider.resetPose();
+    },
     event(e, f) {
       if (e.type === "land" && e.result.quality === "clean" && !reducedMotion) u.flash.value = 1;
       for (const p of parts) p.event?.(e, f);
@@ -178,7 +185,7 @@ export async function createStage(canvas: HTMLCanvasElement, opts: StageOptions)
         ghostRider.update(ghost, dt);
       }
       renderer.toneMappingExposure = EXPOSURE * rig.light;
-      post.render(shot === "replay" || shot === "clip", camera.position.distanceTo(u.rider.value));
+      post.render(shot === "replay" || shot === "clip" || shot === "cinema", camera.position.distanceTo(u.rider.value));
     },
     setQuality,
     memory: renderer.info.memory,

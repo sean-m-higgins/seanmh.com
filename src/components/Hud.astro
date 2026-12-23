@@ -2,6 +2,7 @@
 // In-run display. Corners hold what you check (score, clock); the middle holds
 // what you feel (chain, call-out) and, low over the flat where the rider never
 // is while airborne, the landing dial. Wired up in ui/hud.ts.
+import Challenge from "./Challenge.astro";
 import { T } from "../scripts/game/sim/tuning";
 
 const RADIUS = 43;
@@ -18,6 +19,17 @@ const marks = (half: number) =>
     <div id="hud-best" hidden>
       <div class="best-track"><div id="hud-best-fill"></div></div>
       <p id="hud-best-text"></p>
+    </div>
+    <Challenge place="hud" />
+  </div>
+
+  <div id="practice">
+    <p class="wide">Practice</p>
+    <p id="practice-intro">No timer or saved scores</p>
+    <div id="practice-feedback" role="status" aria-atomic="true">
+      <strong id="practice-landing"></strong>
+      <span id="practice-detail"></span>
+      <span id="practice-tip"></span>
     </div>
   </div>
 
@@ -99,6 +111,57 @@ const marks = (half: number) =>
   }
   .score {
     left: var(--pad-l);
+  }
+  :global(html:not([data-practice])) #practice,
+  :global(html[data-practice]) .clock > p,
+  :global(html[data-practice]) .score,
+  :global(html[data-practice]) .moment {
+    display: none;
+  }
+  #practice {
+    position: absolute;
+    left: var(--pad-l);
+    top: var(--pad-t);
+    max-width: calc(100% - var(--pad-l) - var(--pad-r));
+    line-height: 1.35;
+  }
+  #practice .wide {
+    font-size: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  #practice-intro {
+    color: var(--color-frost);
+    margin-top: 0.25rem;
+  }
+  #practice-feedback:has([data-quality]) {
+    margin-top: 0.625rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: 3px;
+    background: rgb(11 13 26 / 0.8);
+    font-variant-numeric: tabular-nums;
+  }
+  #practice-landing[data-quality="clean"] {
+    color: var(--color-aurora);
+  }
+  #practice-landing[data-quality="bail"] {
+    color: var(--color-lamp);
+  }
+  #practice-detail,
+  #practice-tip {
+    display: block;
+  }
+  #practice-detail {
+    color: var(--color-frost);
+  }
+  #practice-tip {
+    font-weight: 600;
+  }
+  @media (max-width: 30rem) {
+    #practice-feedback:has([data-quality]),
+    #practice-intro {
+      margin-top: 1.5rem;
+    }
   }
   #hud-score {
     transform-origin: left center;
@@ -422,6 +485,13 @@ const marks = (half: number) =>
     #hud-dial {
       width: 6.5rem;
       height: 6.5rem;
+    }
+  }
+  /* Give a rising board room above the practice hint on narrow screens. */
+  @media (max-width: 47.9375rem) and (min-height: 40rem) {
+    :global(html[data-practice]) #hud-cue {
+      top: auto;
+      bottom: calc(var(--pad-b) + 17.25rem);
     }
   }
   @media (max-height: 30rem) {

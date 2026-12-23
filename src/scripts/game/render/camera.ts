@@ -9,13 +9,14 @@ import {
   REPLAY_LAPS, TITLE_SHOTS, TITLE_SHOT_SECONDS, framePlay, frameReplay, frameTitle, newPose, type Pose, type ReplayShot,
 } from "./framing";
 
-/** title: slow showcase orbit · play: gameplay · replay: cinematic cuts beside the results · clip: the same, centred */
-export type Shot = "title" | "play" | "replay" | "clip";
+/** Replay cuts around the results, clip centres the highlight, cinema holds the chosen angle. */
+export type Shot = "title" | "play" | "replay" | "clip" | "cinema";
 
 export interface CameraRig {
   /** Exposure multiplier: low behind the title, and dipping to black between its moves. */
   readonly light: number;
   setShot(shot: Shot): void;
+  setCinema(angle: ReplayShot): void;
   /** `dt` is real time, so the camera keeps moving through slow motion. */
   update(f: Readonly<Frame>, dt: number): void;
   event(e: GameEvent, f: Readonly<Frame>): void;
@@ -47,6 +48,9 @@ const CHANNELS = ["x", "y", "z", "lookX", "lookY", "lookZ", "fov", "roll", "slid
 const STIFFNESS: Record<Exclude<Shot, "clip">, Pose> = {
   play: { x: 6, y: 5.5, z: 5, lookX: 8, lookY: 5.5, lookZ: 6, fov: 3, roll: 4, slideX: 5, slideY: 5 },
   title: { x: 2, y: 2, z: 2, lookX: 2, lookY: 2, lookZ: 2, fov: 2, roll: 2, slideX: 2, slideY: 2 },
+  // Full-speed playback crosses the entire pipe. Aim faster than the rig moves
+  // to keep the rider on narrow screens as they pass under the lens.
+  cinema: { x: 10, y: 10, z: 10, lookX: 42, lookY: 34, lookZ: 16, fov: 14, roll: 5, slideX: 8, slideY: 8 },
   replay: { x: 9, y: 9, z: 9, lookX: 16, lookY: 16, lookZ: 16, fov: 8, roll: 5, slideX: 8, slideY: 8 },
 };
 
@@ -130,12 +134,20 @@ export function createCameraRig(camera: THREE.PerspectiveCamera, reducedMotion: 
       lap = -1;
       lastTime = Infinity;
     },
+    setCinema(next) {
+      this.setShot("cinema");
+      angle = next;
+      cutTo();
+    },
     update(f, dt) {
       view.aspect = camera.aspect;
       clock += dt;
       if (shot === "title") aimTitle(f);
       else if (shot === "play") framePlay(f, view, want);
-      else aimReplay(f);
+      else if (shot === "cinema") {
+        frameReplay(angle, f.time, f, view, want, true);
+        want.slideX = want.slideY = 0;
+      } else aimReplay(f);
 
       const stiffness = STIFFNESS[shot === "clip" ? "replay" : shot];
       for (const c of CHANNELS) {

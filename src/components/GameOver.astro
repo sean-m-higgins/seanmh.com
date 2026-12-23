@@ -2,6 +2,7 @@
 // Results over the slow-motion replay of the best trick. The run's story sits
 // in a shaded column on the left so the footage plays clear of it. Wired up in
 // ui/results.ts and ui/leaderboard.ts.
+import Challenge from "./Challenge.astro";
 import VersionLinks from "./VersionLinks.astro";
 ---
 
@@ -11,6 +12,7 @@ import VersionLinks from "./VersionLinks.astro";
       <h2 id="over-title" tabindex="-1">Run over</h2>
       <p id="over-score" class="wide">0</p>
       <p id="over-best"></p>
+      <Challenge place="result" />
       <p id="over-verdict"></p>
 
       <dl>
@@ -50,8 +52,10 @@ import VersionLinks from "./VersionLinks.astro";
         <button id="over-restart" type="button" class="action action--main" data-primary>
           Drop in again <kbd class="key" data-for="keyboard">R</kbd>
         </button>
+        <button id="over-cinema" type="button" class="action" aria-haspopup="dialog">View run</button>
         <button id="over-clip" type="button" class="action"><span id="over-clip-label">Save clip</span></button>
       </div>
+      <Challenge place="share" />
       <p id="over-clip-status" role="status"></p>
       <VersionLinks />
     </div>
@@ -187,12 +191,17 @@ import VersionLinks from "./VersionLinks.astro";
   }
 
   .buttons {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 0.75rem;
   }
+  .buttons .action--main,
+  .buttons:has(#over-clip[hidden]) #over-cinema {
+    grid-column: 1 / -1;
+  }
   .buttons .action {
-    min-height: 3.5rem;
+    padding-inline: 0.5rem;
+    min-height: 2.875rem;
     font-size: 1.125rem;
   }
   .action--main .key {
@@ -228,12 +237,13 @@ import VersionLinks from "./VersionLinks.astro";
     gap: 0.25rem;
   }
 
-  /* Portrait phone: footage on top, the run underneath, the way back in always in reach */
-  @media (max-width: 47.9375rem) and (min-height: 30.0625rem) {
+  /* Portrait replays frame the rider above the results. */
+  @media (max-aspect-ratio: 1/1) and (min-height: 30.0625rem) {
     #screen-over {
       background: linear-gradient(to bottom, transparent 20dvh, rgb(11 13 26 / 0.84) 38dvh, rgb(11 13 26 / 0.92));
     }
     .over {
+      margin-inline: auto;
       align-content: start;
       padding-top: 33dvh;
       padding-bottom: 0;
@@ -251,9 +261,6 @@ import VersionLinks from "./VersionLinks.astro";
       margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
       background: var(--color-night);
       padding: 0.875rem var(--pad-r) calc(var(--pad-b) - 0.75rem) var(--pad-l);
-    }
-    .buttons .action--main {
-      flex: 1;
     }
   }
 

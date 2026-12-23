@@ -15,6 +15,7 @@ import { BIND, BONES, type BoneName, type Joint } from "./rig";
 import { Scarf, type Obstacle, type Wind } from "./scarf";
 
 export interface RiderPart extends WorldPart {
+  resetPose(): void;
   setVisible(on: boolean): void;
   /** Shift along the hill: how far this rider is behind the player (+z), metres. */
   setOffset(z: number): void;
@@ -118,6 +119,9 @@ export function createRider({ scene, u, quality, reducedMotion }: PartContext, o
   }
 
   return {
+    resetPose() {
+      animator.resetPose();
+    },
     update(f, dt) {
       animator.update(f, dt);
       const { rig } = animator;

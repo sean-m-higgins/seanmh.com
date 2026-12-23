@@ -19,6 +19,7 @@ interface Lab {
     render(f: Frame, ghost: Frame | null, dt: number, realDt: number): void;
   };
   run(frames: number, fps?: number): void;
+  go(): void;
   start(): void;
   autoplay(boldness?: number, seed?: number, stopAtSeconds?: number): void;
 }

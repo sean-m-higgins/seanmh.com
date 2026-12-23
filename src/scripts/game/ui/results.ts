@@ -122,6 +122,7 @@ export class ResultsScreen {
 
   private setRecording(on: boolean): void {
     this.recording = on;
+    $<HTMLButtonElement>("over-cinema").disabled = on;
     this.clip.ariaBusy = on ? "true" : null;
   }
 }

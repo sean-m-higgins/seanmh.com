@@ -12,6 +12,7 @@ import { currentDevice } from "./device";
 import { $, KeyText, Text } from "./dom";
 import { Coach, LET_GO, hintFor, timeToLip } from "./lessons";
 import { EASE_AIR, REDUCED, STANDARD, pulse } from "./motion";
+import { practiceFeedback } from "./practice";
 import { load, saveLearned } from "./storage";
 
 type LandEvent = Extract<GameEvent, { type: "land" }>;
@@ -48,7 +49,13 @@ export class Hud {
   private readonly degrees = new Text($("hud-degrees"));
   private readonly cue = new KeyText($("hud-cue"));
   private readonly pumpLabel = new Text($("pump-label"));
+  private readonly intro = $("practice-intro");
+  private readonly landing = $("practice-landing");
+  private readonly detail = $("practice-detail");
+  private readonly tip = $("practice-tip");
 
+  private practice = false;
+  private attempts = 0;
   private shown = 0; // the score on screen, chasing the real one
   private from = 0;
   private target = 0;
@@ -58,11 +65,16 @@ export class Hud {
   private coach = this.newCoach();
 
   private newCoach(): Coach {
-    return new Coach(load().learned, saveLearned);
+    return new Coach(load().learned, this.practice ? () => {} : saveLearned);
   }
 
   /** A new run. */
-  reset(): void {
+  reset(practice: boolean): void {
+    this.practice = practice;
+    this.attempts = 0;
+    this.intro.hidden = false;
+    this.landing.textContent = this.detail.textContent = this.tip.textContent = "";
+    delete this.landing.dataset.quality;
     this.shown = this.from = this.target = 0;
     this.second = 0;
     this.dialUntil = 0;
@@ -73,9 +85,11 @@ export class Hud {
   }
 
   frame(f: Readonly<Frame>, best: number): void {
-    this.countScore(f);
-    this.showBest(best);
-    this.showClock(f.clock);
+    if (!this.practice) {
+      this.countScore(f);
+      this.showBest(best);
+      this.showClock(f.clock);
+    }
     this.showDial(f);
     this.showCue(f);
     this.pumpLabel.set(f.phase === "air" ? "Grab" : "Pump");
@@ -86,6 +100,21 @@ export class Hud {
     const trick = describeTrick(e.result, e.netRot, e.side, e.grab);
     const { quality } = e.result;
     this.coach.event(e);
+
+    // Leave the board where it touched down: the marks explain the landing
+    this.turnBoard(e.netRot);
+    this.dial.dataset.landing = quality;
+    this.dialUntil = f.time + DIAL_HOLD;
+
+    if (this.practice) {
+      const { verdict, detail, tip } = practiceFeedback(e.result);
+      this.intro.hidden = true;
+      this.landing.dataset.quality = quality;
+      this.landing.textContent = `Attempt ${++this.attempts} · ${verdict}`;
+      this.detail.textContent = detail;
+      this.tip.textContent = tip;
+      return trick;
+    }
 
     if (quality === "clean") {
       this.setChain(e.chain + 1);
@@ -104,10 +133,6 @@ export class Hud {
     this.callout.dataset.quality = quality;
     this.playCallout();
 
-    // Leave the board where it touched down: the marks explain the landing
-    this.turnBoard(e.netRot);
-    this.dial.dataset.landing = quality;
-    this.dialUntil = f.time + DIAL_HOLD;
     return trick;
   }
 

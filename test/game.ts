@@ -1,6 +1,7 @@
 // The real game loop with a stopwatch for a clock and stand-ins for the GPU,
 // the speakers, and the DOM, so mode changes can be tested to the frame.
 import { vi } from "vitest";
+import type { createCinema } from "../src/scripts/game/ui/cinema";
 import type { Frame } from "../src/scripts/game/sim/frame";
 import type { GameEvent } from "../src/scripts/game/sim/simulation";
 import type { InputState } from "../src/scripts/game/sim/state";
@@ -54,12 +55,15 @@ export async function launchGame(opts: Options = {}) {
   const hands: InputState = { dir: 0, action: false };
   let lose = () => {};
   let actions!: UiActions;
+  let cinema!: Parameters<typeof createCinema>[0];
+  let active = false;
+  const angles: string[] = [];
   const clip = { recording: false, file: { name: "clip.webm" } as File };
 
   const createStage = vi.fn(async () => {
     if (opts.noGpu) throw new Error("no GPU");
     return {
-      backend: "webgpu", quality: "high", setShot() {},
+      backend: "webgpu", quality: "high", setShot() {}, setCinema(angle: string) { angles.push(angle); },
       event: (e: GameEvent) => stageEvents.push(e),
       render: (f: Frame, g: Frame | null, dt: number, realDt: number) =>
         drawn.push({ frame: { ...f }, ghost: g && { ...g }, dt, realDt }),
@@ -80,7 +84,20 @@ export async function launchGame(opts: Options = {}) {
       return {
         show: (s: Screen) => screens.push(s),
         results: (r: { score: number }) => results.push(r),
-        frame() {}, event() {}, setMuted() {}, command() {},
+        setPractice() {}, frame() {}, event() {}, setMuted() {}, command() {},
+      };
+    },
+  }));
+  vi.doMock("../src/scripts/game/ui/challenge", () => ({
+    createChallenge: () => ({ start: () => null, results() {} }),
+  }));
+  vi.doMock("../src/scripts/game/ui/cinema", () => ({
+    createCinema: (a: typeof cinema) => {
+      cinema = a;
+      return {
+        get active() { return active; },
+        frame() {},
+        close() { active = false; a.close(); },
       };
     },
   }));
@@ -111,6 +128,9 @@ export async function launchGame(opts: Options = {}) {
 
   return {
     boot, createStage, drawn, stageEvents, screens, audioModes, results, hands, clip, store, actions: () => actions,
+    cinema: () => cinema, angles,
+    openCinema() { const steps = cinema.open(); active = steps > 0; return steps; },
+    closeCinema() { active = false; cinema.close(); },
     play, frame, resize: () => resize(),
     now: () => clock,
     pendingFrames: () => frames.size,

@@ -60,7 +60,7 @@ import VersionLinks from "./VersionLinks.astro";
   import { showScreen } from "../scripts/game/ui/screens";
 
   const button = document.getElementById("start-btn") as HTMLButtonElement;
-  const label = document.getElementById("start-label")!;
+  const practice = document.getElementById("practice-btn") as HTMLButtonElement;
   const root = document.documentElement;
 
   const boot = async () => {
@@ -71,21 +71,27 @@ import VersionLinks from "./VersionLinks.astro";
 
   watchDevice();
 
-  button.addEventListener("click", async () => {
-    if (button.ariaBusy === "true") return;
-    button.ariaBusy = "true";
+  let starting = false;
+  async function dropIn(target: HTMLButtonElement) {
+    if (starting) return;
+    starting = true;
+    const label = document.getElementById(target === practice ? "practice-label" : "start-label")!;
+    target.ariaBusy = "true";
     // Only worth saying if there is a wait
     const slow = setTimeout(() => (label.textContent = "Grooming the pipe"), 150);
     try {
-      (await boot()).start();
+      (await boot()).start(target === practice);
     } catch (error) {
       console.error(error);
       showScreen("fallback");
     } finally {
       clearTimeout(slow);
-      button.ariaBusy = null;
+      target.ariaBusy = null;
+      starting = false;
     }
-  });
+  }
+  button.addEventListener("click", () => dropIn(button));
+  practice.addEventListener("click", () => dropIn(practice));
 
   // Nothing is focused on arrival, so the two keys anyone would try work from anywhere
   addEventListener("keydown", (e) => {
@@ -94,7 +100,8 @@ import VersionLinks from "./VersionLinks.astro";
   });
 
   const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
-  if (!connection?.saveData) {
+  if (location.hash.startsWith("#ghost=")) void boot().catch(() => {});
+  else if (!connection?.saveData) {
     const idle = window.requestIdleCallback ?? ((run: () => void) => setTimeout(run, 200));
     idle(() => void boot().catch(() => {})); // pressing the button reports the failure
   }

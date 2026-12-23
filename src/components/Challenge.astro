@@ -1,0 +1,70 @@
+---
+interface Props {
+  place: "title" | "hud" | "result" | "share";
+}
+const { place } = Astro.props;
+---
+
+{place === "title" && (
+  <div id="challenge-title" hidden>
+    <p role="status" id="challenge-intro"></p>
+    <button type="button" class="link" id="challenge-dismiss">Ride without the ghost</button>
+  </div>
+)}
+
+{place === "hud" && <p id="challenge-target" class="wide" hidden></p>}
+
+{place === "result" && (
+  <div id="challenge-result" hidden>
+    <p id="challenge-margin"></p>
+    <button type="button" class="link" id="challenge-exit">Leave challenge</button>
+  </div>
+)}
+
+{place === "share" && (
+  <div class="challenge">
+    <button type="button" class="link" id="challenge-share">Challenge a friend</button>
+    <p id="challenge-status" role="status"></p>
+    <input type="text" readonly hidden id="challenge-url" aria-label="Ghost challenge link" />
+  </div>
+)}
+
+<style>
+  :global(.pitch):has(+ #challenge-title:not([hidden])) {
+    display: none;
+  }
+  #challenge-intro {
+    font-size: 1.125rem;
+    font-weight: 600;
+    text-wrap: pretty;
+  }
+  #challenge-target,
+  #challenge-margin {
+    margin-top: 0.375rem;
+    color: var(--color-aurora);
+    font-weight: 600;
+  }
+  #challenge-target {
+    font-size: 0.875rem;
+  }
+  .link {
+    cursor: pointer;
+  }
+  #challenge-share {
+    font-weight: 600;
+    color: var(--color-snow);
+  }
+  #challenge-status {
+    font-size: 0.9375rem;
+    color: var(--color-frost);
+  }
+  #challenge-url {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--color-frost);
+    border-radius: 3px;
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    background: var(--color-night);
+  }
+</style>

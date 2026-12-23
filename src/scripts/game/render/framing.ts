@@ -160,8 +160,10 @@ const REPLAY_SINK = 0.06;
 const REPLAY_WIDEN = 0.12;
 
 /** `t` is seconds since the cut; each angle creeps so that no shot is ever quite still. */
-export function frameReplay(shot: ReplayShot, t: number, f: Readonly<Frame>, view: View, out: Pose): Pose {
-  const { side } = f;
+export function frameReplay(shot: ReplayShot, t: number, f: Readonly<Frame>, view: View, out: Pose, fullRun = false): Pose {
+  // A full run crosses the pipe repeatedly. Slide along with the rider instead
+  // of flipping between walls at each launch as a cutaway shot can.
+  const side = fullRun ? clamp(f.x / LIP_X, -1, 1) : f.side;
   const creep = view.reducedMotion ? 1 : 1 - Math.exp(-t * 0.25);
   if (shot === "coping") {
     out.x = side * mix(4.6, 3.9, creep);
@@ -182,14 +184,16 @@ export function frameReplay(shot: ReplayShot, t: number, f: Readonly<Frame>, vie
   }
   // Sink and widen a little with height: an air only looks big beside the lip it left
   out.lookX = f.x + f.nx * 0.85;
-  out.lookY = f.y + f.ny * 0.85 - f.height * REPLAY_SINK;
+  out.lookY = f.y + f.ny * 0.85 - f.height * (fullRun ? 0.025 : REPLAY_SINK);
   out.lookZ = 0;
   out.roll = 0;
   const tall = view.aspect < 1;
   out.slideX = tall ? 0 : REPLAY_SLIDE_X;
   out.slideY = tall ? REPLAY_SLIDE_Y : 0;
   const distance = Math.hypot(out.lookX - out.x, out.lookY - out.y, out.z);
-  const span = (REPLAY_SPAN[shot] + f.height * REPLAY_WIDEN) / Math.min(view.aspect * 1.25, 1);
+  // Allow room for the transport controls and a full-speed landing.
+  const room = fullRun ? 1.4 : 1;
+  const span = (REPLAY_SPAN[shot] * room + f.height * REPLAY_WIDEN) / Math.min(view.aspect * 1.25, 1);
   out.fov = clamp((2 * Math.atan(span / 2 / distance)) / RAD, 8, 70);
   return out;
 }

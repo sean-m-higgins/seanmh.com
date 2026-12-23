@@ -16,7 +16,7 @@ export type { Results } from "./results";
 
 /** What the player can ask for. main.ts decides whether it makes sense right now. */
 export interface UiActions {
-  start(): void;
+  start(practice?: boolean): void;
   togglePause(): void;
   toggleMute(): void;
   /** Resolves with the best trick as a video, or null if it was interrupted or the browser can't record. */
@@ -24,6 +24,7 @@ export interface UiActions {
 }
 
 export interface Ui {
+  setPractice(on: boolean): void;
   show(screen: Screen): void;
   /** Every rendered frame while playing. */
   frame(f: Readonly<Frame>, best: number): void;
@@ -59,11 +60,14 @@ export function createUi(actions: UiActions): Ui {
   const over = new ResultsScreen(actions.recordClip);
   const announce = createAnnouncer($("announcer"));
   let screen: Screen = "title";
+  let practice = false;
   let shownAt = 0;
   let bestTrick = { points: 0, name: "" };
 
-  $("over-restart").addEventListener("click", actions.start);
-  $("pause-restart").addEventListener("click", actions.start);
+  $("over-restart").addEventListener("click", () => actions.start(false));
+  $("pause-restart").addEventListener("click", () => actions.start());
+  $("pause-practice").addEventListener("click", () => actions.start(true));
+  $("pause-timed").addEventListener("click", () => actions.start(false));
   $("pause-resume").addEventListener("click", actions.togglePause);
   $("hud-pause").addEventListener("click", actions.togglePause);
   const muteButtons = document.querySelectorAll<HTMLButtonElement>("[data-mute]");
@@ -77,7 +81,7 @@ export function createUi(actions: UiActions): Ui {
   }
 
   function moveFocus(by: 1 | -1): void {
-    const stops = [...layerOf(screen).querySelectorAll<HTMLElement>("a, button, input")].filter((el) => el.checkVisibility());
+    const stops = [...layerOf(screen).querySelectorAll<HTMLElement>("a, button, input")].filter((el) => el.checkVisibility() && !el.matches(":disabled"));
     const at = stops.indexOf(document.activeElement as HTMLElement);
     stops.at(at === -1 ? (by === 1 ? 0 : -1) : (at + by) % stops.length)?.focus();
   }
@@ -91,6 +95,10 @@ export function createUi(actions: UiActions): Ui {
   }
 
   return {
+    setPractice(on) {
+      practice = on;
+      document.documentElement.toggleAttribute("data-practice", on);
+    },
     show(next) {
       if (screen === "over" && next !== "over") over.close();
       screen = next;
@@ -100,12 +108,13 @@ export function createUi(actions: UiActions): Ui {
     frame: (f, best) => hud.frame(f, best),
     event(e, f) {
       if (e.type === "drop") {
-        hud.reset();
+        hud.reset(practice);
         bestTrick = { points: 0, name: "" };
       }
       if (e.type !== "land") return;
       const trick = hud.land(e, f);
       thump(e.result.quality);
+      if (practice) return;
       if (e.points > bestTrick.points) bestTrick = { points: e.points, name: trick.name };
       announce(e.points > 0 ? `${trick.name}, ${formatScore(e.points)} points` : `Bail, ${trick.fault}`);
     },

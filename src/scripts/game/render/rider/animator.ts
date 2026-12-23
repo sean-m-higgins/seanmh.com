@@ -118,6 +118,16 @@ export class Animator {
     return this.grip;
   }
 
+  /** Even a one-step seek must ignore the previous pose and reset the scarf. */
+  resetPose(): void {
+    this.lastTime = NaN;
+    this.clock = 0;
+    this.impact = 0;
+    this.tumbleDir = 1;
+    this.orientation.identity();
+    this.rig.chest.quat.identity();
+  }
+
   update(f: Readonly<Frame>, dt: number): void {
     this.cut = !(f.time >= this.lastTime && f.time - this.lastTime < CUT);
     if (this.cut) this.restart(f);
@@ -147,7 +157,7 @@ export class Animator {
     this.stance = 1;
     if (f.phase === "air") planFlight(f.side, f.launchSpeed, this.flight);
     this.slip.identity();
-    this.grab.set(0);
+    this.grab.set(f.grabbing && f.grab ? 1 : 0);
     this.edge.set(0);
     this.bend.set(0);
     this.lift = 0;
