@@ -18,5 +18,5 @@ Built 2026-12-22. `src/pages/index.astro` joins doors, floors, shaft and skyline
 
 ## Next
 - From Sean: year, model and one sentence for each piece; a check of titles and alt text.
-- Before a deploy: delete `src/pages/frames/` and the stand-ins, make the Pages project, add the version to the router on `main`, and test `/_astro/` and `/art/` through it.
+- Live since 2026-12-23: Pages project `seanmh-ai-art`, routed by the Worker on `main`. The drawing test pages (`/frames/`) were removed; they are in git at `cbeddb8`.
 - Try it on a real iPhone and in Safari and Firefox.

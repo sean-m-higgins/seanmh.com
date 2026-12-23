@@ -2,7 +2,7 @@
 
 Art made by Sean and Claude, shown on an elevator ride down through a Chicago
 tower that ends at an animated skyline. Opt-in at `/?v=j-ai-art`, never the
-default. Pages project `seanmh-ai-art` (not created yet). Preview port 4331.
+default. Pages project `seanmh-ai-art`. Preview port 4331.
 
 ## Commands
 
