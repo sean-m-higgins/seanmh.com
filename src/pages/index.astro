@@ -3,7 +3,9 @@
 // the shaft between them, and the city at the bottom. Without JavaScript, or
 // with reduced motion, it is the same page to scroll through, doors first.
 import type { ImageMetadata } from "astro";
+import oneprompt from "../assets/film/one-prompt.mp4?url";
 import Canopy from "../components/Canopy.astro";
+import Cinema from "../components/Cinema.astro";
 import Dial from "../components/Dial.astro";
 import Doors from "../components/Doors.astro";
 import NexusButton from "../components/NexusButton.astro";
@@ -23,6 +25,7 @@ const pieces = PIECES.map((p, i) => ({
   ...p,
   floor: floorOf(i),
   art: art(p.slug),
+  film: p.film ? oneprompt : undefined,
   // a piece without a window of its own yet borrows one of the same kind
   facade: drawn(p.slug) ? p.slug : PIECES.find((o) => o.window === p.window && drawn(o.slug))!.slug,
   credit: [p.year, p.model].filter(Boolean).join(" · "),
@@ -79,6 +82,7 @@ const links = [
     </footer>
   </div>
   <Viewer />
+  {pieces.filter((p) => p.film).map((p) => <Cinema of={p.slug} title={p.title} />)}
 </BaseLayout>
 
 <script>

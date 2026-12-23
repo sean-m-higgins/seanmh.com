@@ -18,40 +18,42 @@ static inline float bil(const float *m, int w, int h, int c, int k, float x, flo
   x = clampf(x - .5f, 0, w - 1.001f); y = clampf(y - .5f, 0, h - 1.001f); int i = x, j = y; float a = x - i, b = y - j; const float *p = m + ((size_t)j * w + i) * c + k;
   return (p[0] * (1 - a) + p[c] * a) * (1 - b) + (p[(size_t)w * c] * (1 - a) + p[(size_t)w * c + c] * a) * b;
 }
-// map: chance that a grain of ordinary speed develops (0..1), share of heat (0..1), gold (0..1)
-typedef struct { const float *map; int mw, mh; const float *glow; int gw, gh; float *out; int w, h, x0, y0; float px, scale; const float *lut; uint32_t seed; const float *k; } Em;
-static const float CELL[3] = {3.3f, 1.75f, 1.12f}, RMIN[3] = {.50f, .36f, .26f}, RVAR[3] = {.95f, .52f, .32f}, SPEED[3] = {.34f, .8f, 1.f};
+// map: chance that a grain develops (0..1), share of heat (0..1), gold (0..1). out: light from cool, warm and gold grains, added up.
+// One grain to a cell; most are small, a few are large, and they lie over each other: that is where the depth comes from.
+typedef struct { const float *map; int mw, mh; float *out; int w, h, x0, y0; float px, scale; uint32_t seed; } Em;
+#define CELL .889f
+#define LEV 16
+static inline float onoff(float P, float u) {                                                   // 16 stored steps, straight lines between: the same as the browser
+  float c = sqrtf(clampf(P, 0, 1)) * LEV; int k = (int)c; if (k > LEV - 1) k = LEV - 1; float a = (float)(k * k) / (LEV * LEV), b = (float)((k + 1) * (k + 1)) / (LEV * LEV);
+  float A = sstep(-.02f, .05f, a - u), B = sstep(-.02f, .05f, b - u); return A + (B - A) * (P - a) / (b - a);
+}
 static void em_f(void *v, int id, int n) {
-  Em *q = v;
-  for (int j = id; j < n; j += NT) for (int i = 0; i < q->w; i++) {
-    float X = (i + q->x0 + .5f) * q->px, Y = (j + q->y0 + .5f) * q->px;                       // u on the frame
-    float gl = bil(q->glow, q->gw, q->gh, 1, 0, X * q->gw / 1920.f, Y * q->gh / 1080.f);
-    float col[3]; int g0 = (int)(clampf(gl, 0, 1) * 255); for (int c = 0; c < 3; c++) col[c] = q->lut[768 * 3 + g0 * 3 + c];
-    float x = X / q->scale, y = Y / q->scale, aa = .5f * q->px / q->scale;                    // plate units, and half a pixel in them
-    for (int l = 2; l >= 0; l--) { float s = CELL[l]; int ci = (int)floorf(x / s), cj = (int)floorf(y / s);
-      for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) {
-        uint32_t H = h32((uint32_t)(ci + a) * 73856093u ^ h32((uint32_t)(cj + b) * 19349663u ^ (q->seed + (uint32_t)l * 977u)));
-        uint32_t H2 = h32(H + 0x9e3779b9u), H3 = h32(H2 + 0x9e3779b9u);
-        float gx = (ci + a + (H & 1023) / 1024.f) * s, gy = (cj + b + (H >> 10 & 1023) / 1024.f) * s, z = (H >> 20) / 4096.f;
-        float dx = x - gx, dy = y - gy, R = RMIN[l] + RVAR[l] * z * z, d = sqrtf(dx * dx + dy * dy);
-        if (d > R * 1.45f + aa) continue;
-        float u = (H2 & 4095) / 4096.f, br = (H2 >> 12 & 1023) / 1024.f, wm = (H2 >> 22) / 1024.f;
-        float mx = gx * q->scale * q->mw / 1920.f, my = gy * q->scale * q->mh / 1080.f, P = bil(q->map, q->mw, q->mh, 3, 0, mx, my);
-        P = clampf(P * SPEED[l] * (l ? 1 : 1 + .8f * z), 0, 1);                               // big grains catch light more easily
-        float on = sstep(u, u + q->k[0], P * (1 + q->k[0])); if (on <= 0) continue;
-        float th = atan2f(dy, dx), p1 = (H3 & 1023) * .0061359f, p2 = (H3 >> 10 & 1023) * .0061359f, p3 = (H3 >> 20 & 1023) * .0061359f;
-        float r = R * (1 + .24f * cosf(2 * th + p1) + .13f * cosf(3 * th + p2) + .07f * cosf(5 * th + p3)) * (.6f + .4f * on);   // silver grows in ragged clumps
-        float e = r < aa * 1.3f ? r * r / (aa * aa * 1.69f) : 1, rr = r < aa * 1.3f ? aa * 1.3f : r, cov = clampf((rr - d) / (2 * aa) + .5f, 0, 1) * e * on; if (cov <= 0) continue;
-        float ht = bil(q->map, q->mw, q->mh, 3, 1, mx, my), gd = bil(q->map, q->mw, q->mh, 3, 2, mx, my);
-        int fam = wm < gd ? 2 : wm < ht + gd ? 1 : 0;
-        float t = clampf(q->k[1] + q->k[2] * br + q->k[3] * P - .12f * d / R, 0, 1); const float *L = q->lut + fam * 768 + (int)(t * 255) * 3;
-        cov *= q->k[4]; for (int c = 0; c < 3; c++) col[c] += (L[c] - col[c]) * cov;
-      } }
-    float *o = q->out + ((size_t)j * q->w + i) * 3; for (int c = 0; c < 3; c++) o[c] = col[c];
+  Em *q = v; int r0 = q->h * id / NT, r1 = q->h * (id + 1) / NT; float cs = CELL * q->scale / q->px, k = q->scale / q->px;       // cell and u in pixels
+  for (int cj = (int)floorf((r0 + q->y0) / cs) - 3; cj <= (int)((r1 + q->y0) / cs) + 3; cj++) for (int ci = (int)floorf(q->x0 / cs) - 3; ci <= (int)((q->w + q->x0) / cs) + 3; ci++) {
+    uint32_t H = h32((uint32_t)ci * 73856093u ^ h32((uint32_t)cj * 19349663u ^ q->seed)), H2 = h32(H + 0x9e3779b9u), H3 = h32(H2 + 0x9e3779b9u);
+    float gx = (ci + (H & 1023) / 1024.f) * CELL, gy = (cj + (H >> 10 & 1023) / 1024.f) * CELL, z = (H >> 20) / 4096.f, u = ((H2 & 4095) + .5f) / 4096.f, br = (H2 >> 12 & 1023) / 1024.f, wm = (H2 >> 22) / 1024.f;
+    float mx = gx * q->scale * q->mw / 1920.f, my = gy * q->scale * q->mh / 1080.f; if (mx < 0 || my < 0 || mx > q->mw || my > q->mh) continue;
+    float on = onoff(bil(q->map, q->mw, q->mh, 3, 0, mx, my), u); if (on <= 0) continue;
+    float ht = bil(q->map, q->mw, q->mh, 3, 1, mx, my), gd = bil(q->map, q->mw, q->mh, 3, 2, mx, my); int fam = wm < gd ? 2 : wm < ht + gd ? 1 : 0;
+    float R = (.427f + 1.28f * z * z * z) * k, L = on * (.35f + .65f * br), e = R < .5f ? 4 * R * R : 1, p1 = (H3 & 1023) * .0061359f, p2 = (H3 >> 10 & 1023) * .0061359f; if (R < .5f) R = .5f; L *= e;
+    float X = gx * k - q->x0 - .5f, Y = gy * k - q->y0 - .5f, m = R * 1.2f + 1; int i0 = (int)ceilf(X - m), i1 = (int)floorf(X + m), j0 = (int)ceilf(Y - m), j1 = (int)floorf(Y + m);
+    for (int j = j0 < r0 ? r0 : j0; j <= j1 && j < r1; j++) for (int i = i0 < 0 ? 0 : i0; i <= i1 && i < q->w; i++) {
+      float dx = i - X, dy = j - Y, d = sqrtf(dx * dx + dy * dy), r = R; if (R > 1.2f) { float th = atan2f(dy, dx); r *= 1 + .10f * cosf(2 * th + p1) + .07f * cosf(3 * th + p2); }
+      q->out[((size_t)j * q->w + i) * 3 + fam] += L * clampf(r + .5f - d, 0, 1); }
   }
 }
-void emulsion(const float *map, int mw, int mh, const float *glow, int gw, int gh, float *out, int w, int h, int x0, int y0, float px, float scale, const float *lut, uint32_t seed, const float *k) {
-  Em q = {map, mw, mh, glow, gw, gh, out, w, h, x0, y0, px, scale, lut, seed, k}; par(em_f, &q, h);
+void emulsion(const float *map, int mw, int mh, float *out, int w, int h, int x0, int y0, float px, float scale, uint32_t seed) { Em q = {map, mw, mh, out, w, h, x0, y0, px, scale, seed}; par(em_f, &q, h); }
+// Paths as light, added to an exposure map. A piece of path: x0, y0, x1, y1, sigma (map pixels), height, weight at both ends. A dot is a piece of no length.
+// Along the line the light is exact (error function), so pieces join without a seam. The browser does the same sum.
+void strokes(float *H, int w, int h, const float *p, int n) {
+  for (; n--; p += 8) { float s = p[4], a = p[5], r = 3 * s; if (s < .6f) { a *= s / .6f; s = .6f; r = 1.8f; }
+    float ux = p[2] - p[0], uy = p[3] - p[1], L = sqrtf(ux * ux + uy * uy); int dot = L < .02f; if (!dot) { ux /= L; uy /= L; a *= s * 1.2533141f / L; } float q = -.5f / (s * s), k = .70710678f / s;
+    int i0 = (int)ceilf(fminf(p[0], p[2]) - .5f - r), i1 = (int)floorf(fmaxf(p[0], p[2]) - .5f + r), j0 = (int)ceilf(fminf(p[1], p[3]) - .5f - r), j1 = (int)floorf(fmaxf(p[1], p[3]) - .5f + r);
+    if (i0 < 0) i0 = 0; if (j0 < 0) j0 = 0; if (i1 >= w) i1 = w - 1; if (j1 >= h) j1 = h - 1;
+    for (int j = j0; j <= j1; j++) for (int i = i0; i <= i1; i++) { float x = i + .5f - p[0], y = j + .5f - p[1];
+      if (dot) { H[(size_t)j * w + i] += a * p[7] * expf(q * (x * x + y * y)); continue; }
+      float d = x * uy - y * ux, l = x * ux + y * uy; if (fabsf(d) > r || l < -r || l > L + r) continue;
+      H[(size_t)j * w + i] += a * expf(q * d * d) * (erff(l * k) - erff((l - L) * k)) * (p[6] + (p[7] - p[6]) * clampf(l / L, 0, 1)); } }
 }
 // smooth lookup of a coarse grid times silicon's pattern, for beat 5
 typedef struct { const float *g; int nx, ny; float x0, y0, d; const float *p; int np; float *out; int w, h; float cx, cy, nm; } Fld;

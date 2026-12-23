@@ -4,7 +4,7 @@ Circuit: C dV/dt = pull-up(other) - pull-down(other) + push. Then every extra el
 Assumed: 0.15 fF a side, 0.7 V, 50 uA at full drive, a write push of 60 uA for 2 ps, drawn through the same channels as the cell's own current. Only the EXTRA electrons are drawn (0 to about 656 a side), as if spread
 on a flat patch; the wires that connect the two sides are left out. The up path is really a hole channel: electrons leave through it."""
 import sys, numpy as np
-from beat4 import KT, HW, M, NQ, TAU_EL, TAU_PH, tracks, MEM
+from beat4 import KT, HW, M, NQ, TAU_EL, TAU_PH, tracks
 TP, LIFT = 2000., .5
 VDD, C, Q = .7, .15e-15, 1.602e-19; NFULL = C*VDD/Q; UA = 1e-6/Q*1e-15                 # uA to electrons per fs
 def ids(vg, vd, k): return k*(np.maximum(vg-.25, 0)/.45)**1.3*np.tanh(np.maximum(vd, 0)/.15)*np.sign(vd)
@@ -37,15 +37,24 @@ def crowd(side, n0, rate_in, rate_out, vin, vout, seed, tmax=420., hist=56):
     tr = np.full((len(ID), len(ring), 2), np.nan, np.float32)
     for j, (a, x) in enumerate(ring): _, p, q = np.intersect1d(ID, a, return_indices=True); tr[p, j] = x[q]
     return tr, np.array(heat).reshape(-1, 2), .5*M*(V**2).sum(1), (st == 0).sum()
-# ---- the picture
-NM, HEAT = 76., 1.7
+# ---- the picture: a camera over the plane. The two sides stand point-symmetric, as the two halves of a real cell do: the left one is turned half round.
+HEAT = .75; FAR = np.array([-22., -36.])                                 # where the emptying side lies, nm; the filling side lies at 0, 0
+VIEWS = dict(low=((7., 31., 13.), (-4., -4., 0.), 60., 3.), above=((-6., -3., 46.), (-6.5, -4., 0.), 60., 22.), back=((3., 35., 19.), (-5., -5., 0.), 57., -12.), wide=((10., 34., 22.), (-7., -9., 0.), 60., 6.)); VIEW = "back"     # eye, point looked at (nm), field of view, roll (degrees)
+def camera(eye, at, fov, roll, w, h):
+    """Plane point (nm) to picture (x, y, pixels per nm, softness in nm), and back."""
+    e = np.array(eye); f = np.array(at)-e; f /= np.linalg.norm(f); r = np.cross(f, (0, 1., 0)); r *= np.sign(r[0])/np.linalg.norm(r); d = np.cross(f, r); d *= np.sign(d[1]-d[2]); c, s = np.cos(np.radians(roll)), np.sin(np.radians(roll)); r, d = c*r+s*d, c*d-s*r
+    F = w/2/np.tan(np.radians(fov)/2); z0 = np.linalg.norm(np.array(at)-e)
+    def proj(q): p = np.concatenate([q, np.zeros((len(q), 1))], 1)-e; z = np.maximum(p@f, 1e-3); return F*(p@r)/z+w/2, F*(p@d)/z+h/2, F/z, BLUR*np.abs(z/z0-1)
+    def plane():
+        x, y = np.meshgrid((np.arange(w)+.5-w/2)/F, (np.arange(h)+.5-h/2)/F); g = f+x[..., None]*r+y[..., None]*d; t = np.where(g[..., 2] < -1e-3, -e[2]/np.minimum(g[..., 2], -1e-3), 1e6); return e[0]+t*g[..., 0], e[1]+t*g[..., 1]
+    return proj, plane
+BLUR = .12
 def exposure(i, w, h):
-    from plate import blur
-    d = np.load(__file__.replace("src/beat6.py", "frames/beat6.npz")); H = np.zeros((h, w), np.float32); W_ = np.zeros((h, w)); x = (np.arange(w)+.5)/w*NM-NM/2; y = ((np.arange(h)+.5)/h-.5)*NM*h/w
-    for s, sx in ((0, -CX), (1, CX)):
-        tr = d[f"tr{s}"].astype(float); tr[..., 0] += sx; tracks(H, tr, d["ages"], NM, 1.3, .068, .125, w)
-        e = lambda v: 1/(1+np.exp(v/.2)); X = np.abs(x-sx)[None]; Y = np.abs(y)[:, None]; shape = np.maximum(e(X-HWX)*e(Y-HWY), e(X-NECK)*(Y >= HWY)); H += .04*shape.astype(np.float32); W_ += np.interp(y, d["hy"], d[f"heat{s}"])[:, None]*shape*HEAT
-    px, py = d["photon"]; r2 = (x[None]-px-CX)**2+(y[:, None]-py)**2; G = (5*np.exp(-r2/2/.32**2)+.35*np.exp(-r2/2/1.3**2)).astype(np.float32); W_ = W_.astype(np.float32); t = H+W_+G+1e-6
+    d = np.load(__file__.replace("src/beat6.py", "frames/beat6.npz")); H = np.zeros((h, w), np.float32); W_ = np.zeros((h, w)); proj, plane = camera(*VIEWS[VIEW], w, h); x, y = plane()
+    for s, at, sg in ((0, FAR, -1), (1, np.zeros(2), 1)):
+        tracks(H, d[f"tr{s}"].astype(float)*sg+at, d["ages"], 1.6, .048, .09, proj)
+        e = lambda v: 1/(1+np.exp(np.clip(v/.4, -50, 50))); X, Y = (x-at[0])*sg, (y-at[1])*sg; shape = np.maximum(e(np.abs(X)-HWX)*e(np.abs(Y)-HWY), e(np.abs(X)-NECK)*(np.abs(Y) >= HWY)*e(np.abs(Y)-HWY-LEN)); H += .035*shape.astype(np.float32); W_ += np.interp(Y, d["hy"], d[f"heat{s}"])*shape*HEAT
+    p = d["photon"].astype(float); u, v, k, _ = proj(p[None]); r2 = ((np.arange(w)+.5-u)[None]**2+(np.arange(h)+.5-v)[:, None]**2)/k**2; G = (5*np.exp(-r2/2/.2**2)+.35*np.exp(-r2/2/.9**2)).astype(np.float32); W_ = W_.astype(np.float32); t = H+W_+G+1e-6
     return H+W_+G, W_/t, np.where(G > .01, G/t, 0)
 if __name__ == "__main__":
     c = circuit(); f = c[:, 3:5]/NFULL; s = f.sum(1)

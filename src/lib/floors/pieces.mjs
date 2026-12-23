@@ -8,15 +8,31 @@
 // window: "chicago" (wide pane with two close-ups beside it), "steel" (steel
 // and glass grid) or "court" (dark light court, for a piece that glows).
 // details: chicago only, the two close-ups as centre (0 to 1) and zoom.
+// film: drawn live over its picture (src/scripts/film.ts); its picture is one still of it.
 // sentence, year and model are optional, and shown when they are there.
 
 /**
  * @typedef {{ slug: string, title: string, window: "chicago" | "steel" | "court", alt: string,
- *   details?: { x: number, y: number, zoom: number }[], sentence?: string, year?: number, model?: string }} Piece
+ *   film?: boolean, details?: { x: number, y: number, zoom: number }[], sentence?: string, year?: number, model?: string }} Piece
  */
 
 /** @type {Piece[]} */
 export const PIECES = [
+  {
+    slug: "one-prompt",
+    title: "One prompt",
+    window: "court",
+    film: true,
+    alt: "A film of 97 seconds, made of fine grains of blue and copper light. A typed question, “show me the electrons it takes to answer this. i imagine it's a beautiful light show.”, turns into pulses on a circuit board. We follow them into its chip, down through copper wires to a crowd of electrons and one electron as a wave, then rise again until the whole chip glows in widening diamonds of light. One word is left: “watch.”",
+  },
+  {
+    slug: "winter-monument",
+    title: "Winter on the Monument Grounds",
+    window: "chicago",
+    alt: "A winter scene in the manner of an old Dutch painting, set in Washington. Dozens of small figures in ruffs, tall hats and full breeches skate, dance, tumble and play on a frozen stream that winds back to the Washington Monument. There is a red horse-drawn sleigh, a stone cottage with a smoking chimney, a snowman, a striped market stall and bare trees, with the White House, the Capitol dome and the red Smithsonian Castle pale in the mist.",
+    sentence: "After Avercamp’s “Winter Landscape with Skaters”.",
+    details: [{ x: 0.197, y: 0.8, zoom: 1.7 }, { x: 0.775, y: 0.8, zoom: 1.7 }],
+  },
   {
     slug: "ink-flow",
     title: "Drift ink flow",

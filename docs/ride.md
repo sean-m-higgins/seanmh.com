@@ -15,6 +15,9 @@ Built 2026-12-22. `src/pages/index.astro` joins doors, floors, shaft and skyline
 - Full-size file: AVIF q82, because lower settings smooth the paper grain. In the page: q70, 2560 wide at most.
 - Contact links on a small enamel plate in the sky: the same contrast by day and at dusk.
 - The car levels only in the direction of travel.
+- The film *One prompt* hangs in the penthouse (Sean, 2026-12-23), in the dark light court; the others moved down one. `film: true` in the list. `src/scripts/film.ts` draws it live over its still picture, starts once the doors are open, rests out of sight, and paints its reflection. No WebGL 2: `src/assets/film/one-prompt.mp4`. Reduced motion or data saver: the still, with Play.
+- After any change to the film (`film/src/`): `film_page.py`, `film_site.py`, `render_film.mjs` (4K master, not in git), `flash.py` on the master, then the small video (under 20 MiB; command in `film/PROGRESS.md`).
+- *Winter on the Monument Grounds*, after Avercamp, hangs right under the penthouse (Sean, 2026-12-23). A title of two lines with a sentence is set smaller (`.long`).
 - Way back to the Nexus (Sean asked, 2026-12-23): `NexusButton.astro`, a call button with a small universe under glass. Always in the top right corner: large on the marble by the doors, small in the header. Pressed, its dark (`#05060e`, the Nexus background) opens over the page. A plain link without JavaScript or with reduced motion.
 
 ## Next

@@ -24,11 +24,13 @@ interface Props {
   shape?: ImageMetadata;
   /** Two details as [x, y] centre (0 to 1) and zoom relative to the main pane. */
   details?: { x: number; y: number; zoom: number }[];
+  /** It moves: the ordinary video of it. src/scripts/film.ts draws it live. */
+  film?: string;
   /** The first floor is behind the doors: fetch it at once. */
   first?: boolean;
 }
 
-const { floor, penthouse = false, facade, window = "chicago", id = `floor-${floor}`, title, sentence, credit, alt, art, shape = art, details = [], first = false } = Astro.props;
+const { floor, penthouse = false, facade, window = "chicago", id = `floor-${floor}`, title, sentence, credit, alt, art, shape = art, details = [], film, first = false } = Astro.props;
 const mark = penthouse ? "PH" : floor;
 const KINDS = ["desk", "tab", "phone"] as const;
 type Kind = (typeof KINDS)[number];
@@ -88,7 +90,7 @@ const size = KINDS.map((k) => `--${k}-sw:${layout[k].w};--${k}-sh:${layout[k].h}
     <div class="pane at" style={at((l) => l.art)}>
       {big ? <img src={big.src} srcset={big.srcSet.attribute} {sizes} width={art!.width} height={art!.height} {alt} {loading} decoding="async" fetchpriority={first ? "low" : undefined} /> : <p class="empty">Artwork to come</p>}
       {/* A larger target for the pointer; the link on the plate is the one for everybody. */}
-      {big && <a href={art!.src} data-full={title} tabindex="-1" aria-hidden="true"></a>}
+      {big && <a href={film ?? art!.src} {...(film ? { "data-film": "" } : { "data-full": title })} tabindex="-1" aria-hidden="true"></a>}
     </div>
     {
       big && window === "court" && (
@@ -111,12 +113,14 @@ const size = KINDS.map((k) => `--${k}-sw:${layout[k].w};--${k}-sh:${layout[k].h}
           )),
         )
     }
-    <figcaption class="plate at" style={at((l) => l.text)}>
+    <figcaption class:list={["plate", "at", { long: title.length > 20 && sentence }]} style={at((l) => l.text)}>
       <h2 id={`${id}-title`} tabindex="-1"><span class="sr">{penthouse ? "Penthouse" : `Floor ${floor}`}: </span>{title}</h2>
       {sentence && <p>{sentence}</p>}
       <p class="credit">
         {credit && <span>{credit}</span>}
-        {big && <a class="full" href={art!.src} data-full={title}>See it full size<span class="sr">: {title}</span></a>}
+        {big && !film && <a class="full" href={art!.src} data-full={title}>See it full size<span class="sr">: {title}</span></a>}
+        {film && <a class="full" href={film} data-film>Watch it full size<span class="sr">: {title}</span></a>}
+        {film && <button class="full" type="button" data-film-pause hidden><span>Pause</span></button>}
       </p>
     </figcaption>
   </figure>
@@ -186,6 +190,20 @@ const size = KINDS.map((k) => `--${k}-sw:${layout[k].w};--${k}-sh:${layout[k].h}
   .sash img {
     object-fit: cover;
   }
+  /* a film lies exactly on its still picture */
+  .pane :global(:is(canvas, video)) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .mirror :global(canvas) {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    height: auto;
+    transform: scaleY(-1);
+  }
   .pane a {
     position: absolute;
     inset: 0;
@@ -203,7 +221,8 @@ const size = KINDS.map((k) => `--${k}-sw:${layout[k].w};--${k}-sh:${layout[k].h}
   }
   @media (min-aspect-ratio: 11/10) {
     /* seen from higher up, the floor and what it mirrors are foreshortened */
-    .mirror img {
+    .mirror img,
+    .mirror :global(canvas) {
       height: 250%;
     }
   }
@@ -227,6 +246,17 @@ const size = KINDS.map((k) => `--${k}-sw:${layout[k].w};--${k}-sh:${layout[k].h}
     font-weight: 800;
     line-height: 1;
     letter-spacing: 0.015em;
+  }
+  /* a title of two lines and a sentence: set smaller, clear of the brass */
+  .long {
+    gap: calc(2 * var(--u));
+  }
+  .long h2 {
+    font-size: calc(19 * var(--u));
+  }
+  .long p {
+    font-size: calc(14 * var(--u));
+    line-height: 1.15;
   }
   h2:focus {
     outline: none;
@@ -254,6 +284,16 @@ const size = KINDS.map((k) => `--${k}-sw:${layout[k].w};--${k}-sh:${layout[k].h}
     text-decoration-thickness: 1px;
     text-underline-offset: 0.25em;
     transition: text-decoration-color var(--quick);
+  }
+  button.full {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    letter-spacing: inherit;
+    text-shadow: inherit;
+    cursor: pointer;
   }
   .full::after {
     content: "";
@@ -287,6 +327,12 @@ const size = KINDS.map((k) => `--${k}-sw:${layout[k].w};--${k}-sh:${layout[k].h}
     }
     p {
       font-size: calc(17 * var(--u));
+    }
+    .long h2 {
+      font-size: calc(27 * var(--u));
+    }
+    .long p {
+      font-size: calc(16 * var(--u));
     }
   }
   @media (min-aspect-ratio: 11/10) {

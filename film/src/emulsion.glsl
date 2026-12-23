@@ -1,27 +1,19 @@
 #version 300 es
-// The same emulsion as emulsion.c, developed in the browser. dens: the smooth exposure film. halo: the same, blurred.
-precision highp float; precision highp int; precision highp sampler2D;
-uniform sampler2D dens, halo, lut; uniform vec2 size; uniform float scale; uniform float K[5]; uniform uint seed; out vec4 o;
+// Runs once for a canvas size. The grains never move, so each pixel can remember its own light at 17 steps of exposure. Same rules as emulsion.c.
+// b0..b3: steps 1 to 16 (chance = (k/16)^2) as 1-exp(-light). b4: step 0, the way to the pixel's main grain (u), its warm hash.
+precision highp float; precision highp int;
+uniform vec2 size; uniform float scale; uniform uint seed; layout(location=0) out vec4 b0; layout(location=1) out vec4 b1; layout(location=2) out vec4 b2; layout(location=3) out vec4 b3; layout(location=4) out vec4 b4;
 uint h32(uint x){ x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; return x ^ (x >> 16); }
-vec3 tone(float t, float row){ return pow(texture(lut, vec2((clamp(t, 0., 1.)*255.+.5)/256., (row+.5)/4.)).rgb, vec3(2.2)); }
-// exposure film to (chance, heat, gold)
-vec3 expo(vec2 uv){ vec3 c = textureLod(dens, uv, 0.).rgb; float s = smoothstep(.10, .20, c.r), g1 = 1.-c.g/max(c.r, .05), b1 = 1.-c.b/max(c.r, .05), h = clamp(2.*g1, 0., 1.)*s; h = h < .06 ? 0. : h;
-  float g = clamp(b1-h, 0., 1.)*s; return vec3(c.r*c.r, h, g < .12 ? 0. : g); }
-const float CELL[3] = float[3](3.3, 1.75, 1.12), RMIN[3] = float[3](.50, .36, .26), RVAR[3] = float[3](.95, .52, .32), SPEED[3] = float[3](.34, .8, 1.);
+const float CELL = .889; const vec4 I = vec4(1., 2., 3., 4.);
+vec4 on(vec4 k, float u){ return smoothstep(-.02, .05, k*k/256.-u); }
 void main(){
-  vec2 q = vec2(gl_FragCoord.x, size.y-gl_FragCoord.y); float px = 1920./size.x; vec2 U = q*px; float gl = textureLod(halo, U/vec2(1920., 1080.), 0.).r; gl *= gl;
-  vec3 col = tone(gl, 3.); vec2 p = U/scale; float aa = .5*px/scale;
-  for (int l = 2; l >= 0; l--) { float s = CELL[l]; ivec2 c0 = ivec2(floor(p/s));
-    for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) { ivec2 c = c0+ivec2(a, b);
-      uint H = h32(uint(c.x)*73856093u ^ h32(uint(c.y)*19349663u ^ (seed+uint(l)*977u)));
-      vec2 g = (vec2(c)+vec2(float(H & 1023u), float((H >> 10) & 1023u))/1024.)*s, d2 = p-g; float z = float(H >> 20)/4096., R = RMIN[l]+RVAR[l]*z*z, d = length(d2);
-      if (d > R*1.45+aa) continue;
-      uint H2 = h32(H+0x9e3779b9u), H3 = h32(H2+0x9e3779b9u); float u = float(H2 & 4095u)/4096., br = float((H2 >> 12) & 1023u)/1024., wm = float(H2 >> 22)/1024.;
-      vec3 e3 = expo(g*scale/vec2(1920., 1080.)); float P = clamp(e3.x*SPEED[l]*(l > 0 ? 1. : 1.+.8*z), 0., 1.);
-      float on = smoothstep(u, u+K[0], P*(1.+K[0])); if (on <= 0.) continue;
-      float th = atan(d2.y, d2.x), r = R*(1.+.24*cos(2.*th+float(H3 & 1023u)*.0061359)+.13*cos(3.*th+float((H3 >> 10) & 1023u)*.0061359)+.07*cos(5.*th+float((H3 >> 20) & 1023u)*.0061359))*(.6+.4*on);
-      float m = aa*1.3, e = r < m ? r*r/(m*m) : 1., cov = clamp((max(r, m)-d)/(2.*aa)+.5, 0., 1.)*e*on*K[4];
-      col = mix(col, tone(K[1]+K[2]*br+K[3]*P-.12*d/R, wm < e3.z ? 2. : wm < e3.y+e3.z ? 1. : 0.), cov); } }
-  uint n = h32(uint(q.x)*73856093u ^ h32(uint(q.y)*19349663u ^ 77u));                       // fixed dither, below one step of the screen
-  o = vec4(pow(col, vec3(1./2.2))+(float(n & 1023u)+float((n >> 10) & 1023u)-1023.)/1023./255.*.6, 1.);
+  vec2 q = vec2(gl_FragCoord.x, size.y-gl_FragCoord.y); float k = scale*size.x/1920.; vec2 p = q/k; ivec2 c0 = ivec2(floor(p/CELL)); vec4 s0 = vec4(0.), s1 = s0, s2 = s0, s3 = s0; float z0 = 0., best = 0.; vec3 main_ = vec3(0.);
+  for (int b = -3; b <= 3; b++) for (int a = -3; a <= 3; a++) { ivec2 c = c0+ivec2(a, b); uint H = h32(uint(c.x)*73856093u ^ h32(uint(c.y)*19349663u ^ seed));
+    vec2 g = (vec2(c)+vec2(float(H & 1023u), float((H >> 10) & 1023u))/1024.)*CELL, d2 = (p-g)*k; float z = float(H >> 20)/4096., R = (.427+1.28*z*z*z)*k, d = length(d2); if (d > max(R, .5)*1.2+1.) continue;
+    uint H2 = h32(H+0x9e3779b9u), H3 = h32(H2+0x9e3779b9u); float u = (float(H2 & 4095u)+.5)/4096., L = .35+.65*float((H2 >> 12) & 1023u)/1024.;
+    if (R < .5) { L *= 4.*R*R; R = .5; } if (R > 1.2) { float th = atan(d2.y, d2.x); R *= 1.+.10*cos(2.*th+float(H3 & 1023u)*.0061359)+.07*cos(3.*th+float((H3 >> 10) & 1023u)*.0061359); }
+    L *= clamp(R+.5-d, 0., 1.); if (L <= 0.) continue;
+    s0 += L*on(I, u); s1 += L*on(I+4., u); s2 += L*on(I+8., u); s3 += L*on(I+12., u); z0 += L*smoothstep(-.02, .05, -u);
+    float w = L*(1.02-u); if (w > best) { best = w; main_ = vec3((g-p)/8.+.5, float(H2 >> 22)/1024.); } }
+  b0 = 1.-exp(-.66*s0); b1 = 1.-exp(-.66*s1); b2 = 1.-exp(-.66*s2); b3 = 1.-exp(-.66*s3); b4 = vec4(1.-exp(-.66*z0), best > 0. ? main_ : vec3(.5));
 }
