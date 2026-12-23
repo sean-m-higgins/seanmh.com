@@ -1004,6 +1004,87 @@ function buildFilms(color: THREE.Color): Interior {
   };
 }
 
+// j-ai-art: Ink Tide. A bundle of fine ink lines opens like a fan at
+// either end. The spine sways independently of the twist around it.
+function buildInkTide(): Interior {
+  const object = new THREE.Group();
+  object.rotation.x = -0.38;
+
+  const strands = 54, sections = 64;
+  const geometry = new THREE.BufferGeometry();
+  const params: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i < strands; i++) {
+    const color = new THREE.Color(i % 9 === 0 ? 0xffc368 : i % 4 === 0 ? 0xc9fff5 : 0x42acb7);
+    for (let j = 0; j <= sections; j++) {
+      // Pack height, starting angle and radius once. Only time changes.
+      const u = (j / sections) * 2 - 1;
+      params.push(u, (i * 2 * Math.PI) / strands, 0.056 + 0.53 * Math.abs(u) ** 1.7);
+      colors.push(color.r, color.g, color.b);
+      const k = i * (sections + 1) + j;
+      if (j > 0) indices.push(k - 1, k);
+    }
+  }
+  geometry.setIndex(indices);
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(params, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  // The position attribute holds curve parameters, not world coordinates.
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.3);
+
+  const clock = { value: 1.2 };
+  const ink = new THREE.ShaderMaterial({
+    uniforms: { uTime: clock },
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      varying vec3 vInk;
+      void main() {
+        float u = position.x;
+        float a = position.y + 2.3*u + 0.38*sin(uTime*0.78 + u*3.0);
+        float r = position.z * (1.0 + 0.14*sin(3.0*a + u*3.0 + uTime*0.86));
+        float spine = 0.22*sin(4.3*u + uTime*0.54)*(1.0 - u*u);
+        vec3 p = vec3(spine + r*cos(a), u*(0.84 + 0.13*sin(a)), r*sin(a));
+        vInk = color;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      varying vec3 vInk;
+      void main() {
+        gl_FragColor = vec4(vInk, 0.69);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  const bundle = new THREE.LineSegments(geometry, ink);
+  bundle.rotation.z = -0.48;
+  bundle.scale.setScalar(0.91);
+  const sun = new THREE.Mesh(
+    new THREE.CircleGeometry(0.205, 48),
+    new THREE.MeshBasicMaterial({ color: 0xff7751 })
+  );
+  sun.position.set(-0.38, 0.38, -0.53);
+  const orbit = new THREE.Mesh(
+    new THREE.RingGeometry(0.83, 0.84, 96, 1, 0.7, 4.8),
+    new THREE.MeshBasicMaterial({ color: 0xffcd81 })
+  );
+  orbit.position.z = -0.58;
+  object.add(bundle, sun, orbit);
+
+  return {
+    object,
+    update(time: number) {
+      // Keep the same composed still as the study when motion is disabled.
+      clock.value = reducedMotion ? 1.2 : time;
+      orbit.rotation.z = clock.value * 0.12;
+      bundle.rotation.y = 0.2 * Math.sin(clock.value * 0.42);
+    },
+  };
+}
+
 const INTERIOR_BUILDERS: Record<VersionDef["interior"], (color: THREE.Color) => Interior> = {
   aurora: buildAurora,
   cards: buildCards,
@@ -1014,6 +1095,7 @@ const INTERIOR_BUILDERS: Record<VersionDef["interior"], (color: THREE.Color) => 
   globe: buildGlobe,
   gaudi: buildGaudi,
   films: buildFilms,
+  inkTide: buildInkTide,
 };
 
 // ---------------------------------------------------------------------------

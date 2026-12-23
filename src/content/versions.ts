@@ -10,7 +10,7 @@ export interface VersionDef {
   blurb: string;
   color: string;
   /** Which miniature world lives inside this version's orb. */
-  interior: "aurora" | "cards" | "rain" | "halfpipe" | "ring" | "blueprint" | "globe" | "gaudi" | "films";
+  interior: "aurora" | "cards" | "rain" | "halfpipe" | "ring" | "blueprint" | "globe" | "gaudi" | "films" | "inkTide";
   /** Moons orbiting the orb, one per child page (Films: one per film). */
   children?: readonly MoonDef[];
 }
@@ -121,5 +121,15 @@ export const VERSIONS: readonly VersionDef[] = [
       { slug: "sunny", label: "sunny", href: "/films/sunny/", color: "#b9c545" },
       { slug: "purr", label: "purr", href: "/films/purr/", color: "#6fb7c4" },
     ],
+  },
+  {
+    name: "j-ai-art",
+    href: "/?v=j-ai-art",
+    glyph: "✶",
+    label: "AI Art",
+    branch: "version/j-ai-art",
+    blurb: "a gallery in a Chicago elevator",
+    color: "#85ced1",
+    interior: "inkTide",
   },
 ];

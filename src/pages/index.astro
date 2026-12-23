@@ -135,8 +135,8 @@ const portals = VERSIONS;
     </footer>
 
     <!-- Shown when WebGL is unavailable. -->
-    <section id="nexus-fallback" hidden class="absolute inset-0 z-20 flex items-center justify-center bg-[#05060e] px-6">
-      <div class="w-full max-w-sm">
+    <section id="nexus-fallback" hidden class="absolute inset-0 z-20 flex flex-col items-center overflow-y-auto bg-[#05060e] p-6">
+      <div class="my-auto w-full max-w-sm shrink-0">
         <p class="mb-6 text-sm text-neutral-400">
           This browser can't render the 3D nexus. Step through a door the classic way:
         </p>
@@ -176,8 +176,8 @@ const portals = VERSIONS;
     </section>
 
     <noscript>
-      <section class="absolute inset-0 z-30 flex items-center justify-center bg-[#05060e] px-6">
-        <ul class="flex flex-col gap-4 font-mono text-sm">
+      <section class="absolute inset-0 z-30 flex flex-col items-center overflow-y-auto bg-[#05060e] p-6">
+        <ul class="my-auto flex shrink-0 flex-col gap-4 font-mono text-sm">
           {
             portals.map((p) => (
               <li>
