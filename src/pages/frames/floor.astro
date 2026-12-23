@@ -1,0 +1,43 @@
+---
+// Style frame for approval: floors for a wide, a square and a tall artwork.
+import type { ImageMetadata } from "astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Shaft from "../../components/Shaft.astro";
+import Floor from "../../components/floors/Floor.astro";
+
+// Stand-ins only. The folder is gitignored, so every one of these may be missing.
+const plates = import.meta.glob<{ default: ImageMetadata }>("/dev-plates/*.webp", { eager: true });
+const plate = (name: string) => plates[`/dev-plates/${name}.webp`]?.default;
+const credit = "Stand-in still · Year and model to come";
+---
+
+<BaseLayout title="Style frame: a floor">
+  <main>
+    <h1 class="sr">Style frame: a floor</h1>
+    <Floor floor={12} facade="wide" title="Stand-in, wide" sentence="Four cats asleep by a moonlit window." {credit}
+      alt="Three cats asleep on a green sofa and a black cat on its back, by a moonlit window." art={plate("purr")}
+      details={[{ x: 0.345, y: 0.55, zoom: 1.7 }, { x: 0.712, y: 0.42, zoom: 1.7 }]} />
+    <Shaft to={11} />
+    <Floor floor={11} facade="square" title="Stand-in, square" sentence="A square still, held here to test the window." {credit}
+      alt="Stand-in still used to test a square window." art={plate("gesso")}
+      details={[{ x: 0.3, y: 0.4, zoom: 1.8 }, { x: 0.7, y: 0.6, zoom: 1.8 }]} />
+    <Shaft to={10} />
+    <Floor floor={10} facade="tall" title="Stand-in, tall" sentence="A tall crop, held here to test the window." {credit}
+      alt="Stand-in still used to test a tall window." art={plate("tall")}
+      details={[{ x: 0.52, y: 0.49, zoom: 1.9 }, { x: 0.8, y: 0.49, zoom: 1.6 }]} />
+  </main>
+</BaseLayout>
+
+<style>
+  /* Keep the dev toolbar out of approval screenshots. */
+  :global(astro-dev-toolbar) {
+    display: none;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+</style>

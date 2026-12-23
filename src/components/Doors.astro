@@ -1,0 +1,157 @@
+---
+// The opening: enamel elevator doors in a marble wall, with the floor dial above.
+// Everything is one drawing measured in units (1000 units = the height of the
+// screen). The leaves slide with --open (0 shut, 1 open); --light (0 to 1)
+// carries the lamp's reflection across the metal. What waits behind the doors
+// goes in the slot. Art: scripts/render-doors.mjs.
+import Dial from "./Dial.astro";
+
+interface Props {
+  floors: number;
+  current?: number;
+  stops?: { href: string; name: string }[];
+  /** Where a click on the doors leads. */
+  enter?: string;
+}
+const { floors, current = 1, stops, enter } = Astro.props;
+
+const files = import.meta.glob<string>("../assets/doors/*.{avif,webp}", { eager: true, query: "?url&no-inline", import: "default" });
+const url = (f: string) => files[`../assets/doors/${f}`];
+
+// Which composition, and the width in units of each piece (SURROUND, DOORS).
+const sets = [
+  { name: "phone", media: "(max-aspect-ratio: 17/25)", W: 290, X: 360, D: 196, H: 745, L: 215, T: 40 },
+  { name: "tall", media: "(max-aspect-ratio: 5/4)", W: 600, X: 760, D: 220, H: 740, L: 222, T: 38 },
+  { name: "wide", media: "", W: 800, X: 1300, D: 224, H: 740, L: 222, T: 38 },
+];
+type Set = (typeof sets)[number];
+const pieces = {
+  l: (s: Set) => [s.W, s.H],
+  r: (s: Set) => [s.W, s.H],
+  "lintel-l": (s: Set) => [s.X - s.D, s.L],
+  "lintel-r": (s: Set) => [s.X - s.D, s.L],
+  "jamb-l": (s: Set) => [s.X - s.W, s.H],
+  "jamb-r": (s: Set) => [s.X - s.W, s.H],
+  dial: (s: Set) => [2 * s.D, s.L],
+  sill: (s: Set) => [2 * s.X, s.T],
+};
+const art = Object.fromEntries(
+  Object.entries(pieces).map(([key, size]) => [
+    key,
+    sets.map((s) => {
+      const [w, h] = size(s);
+      return {
+        media: s.media || undefined,
+        sizes: `${w / 10}svh`,
+        avif: `${url(`${s.name}-${key}-1x.avif`)} ${w}w, ${url(`${s.name}-${key}-2x.avif`)} ${2 * w}w`,
+        webp: url(`${s.name}-${key}.webp`),
+        w,
+        h,
+      };
+    }),
+  ]),
+);
+const order = ["l", "r", "lintel-l", "lintel-r", "jamb-l", "jamb-r", "dial", "sill"];
+---
+
+<section class="doors" aria-labelledby="doors-title">
+  <h1 id="doors-title" class="sr">AI Art</h1>
+  <div class="opening">
+    <div class="beyond"><slot /></div>
+    {
+      order.slice(0, 2).map((k) => (
+        <div class={`leaf leaf-${k}`}>
+          <picture>
+            {art[k].map((p) => <source type="image/avif" media={p.media} srcset={p.avif} sizes={p.sizes} width={p.w} height={p.h} />)}
+            {art[k].slice(0, 2).map((p) => <source type="image/webp" media={p.media} srcset={p.webp} width={p.w} height={p.h} />)}
+            <img src={art[k][2].webp} width={art[k][2].w} height={art[k][2].h} alt="" fetchpriority="high" draggable="false" />
+          </picture>
+        </div>
+      ))
+    }
+    <div class="light" aria-hidden="true"></div>
+    <div class="reveal" aria-hidden="true"></div>
+  </div>
+  {
+    order.slice(2).map((k) => (
+      <div class={`piece ${k}`}>
+        <picture>
+          {art[k].map((p) => <source type="image/avif" media={p.media} srcset={p.avif} sizes={p.sizes} width={p.w} height={p.h} />)}
+          {art[k].slice(0, 2).map((p) => <source type="image/webp" media={p.media} srcset={p.webp} width={p.w} height={p.h} />)}
+          <img src={art[k][2].webp} width={art[k][2].w} height={art[k][2].h} alt="" draggable="false" />
+        </picture>
+      </div>
+    ))
+  }
+  {enter && <a class="enter" href={enter} aria-label="Open the doors"></a>}
+  <div class="dial-seat"><Dial state="large" floors={floors} current={current} stops={stops} /></div>
+</section>
+
+<style>
+  .doors {
+    /* units: half the doors, half the wall, half the dial's slab, heights, least jamb */
+    --W: 800; --X: 1300; --D: 224; --L: 222; --H: 740; --T: 38; --R: 194; --J: 70;
+    --u: max(100svh / 1000, 100vw / 2600);
+    --half: min(var(--W) * var(--u), 50vw - var(--J) * var(--u));
+    --open: 0;
+    --light: 0.2;
+    position: relative;
+    height: 100svh;
+    overflow: hidden;
+    background: #0b323c;
+  }
+  @media (max-aspect-ratio: 5/4) {
+    .doors { --W: 600; --X: 760; --D: 220; --R: 190; --J: 34; --u: 100svh / 1000; }
+  }
+  @media (max-aspect-ratio: 17/25) {
+    .doors { --W: 290; --X: 360; --D: 196; --L: 215; --H: 745; --T: 40; --R: 166; --J: 15; --u: min(100svh / 1000, 100vw / 440); }
+  }
+  /* stands on the sill, so a very narrow screen gains wall above the dial */
+  .opening, .piece, .dial-seat { position: absolute; bottom: calc(var(--T) * var(--u)); }
+  .opening {
+    left: calc(50% - var(--half)); width: calc(2 * var(--half)); height: calc(var(--H) * var(--u));
+    overflow: hidden; background: var(--night);
+  }
+  .beyond { position: absolute; inset: 0; }
+  .leaf { position: absolute; top: 0; width: 50%; height: 100%; overflow: hidden; background: #4fa9b1; box-shadow: 0 0 calc(26 * var(--u)) #04161ca6; }
+  .leaf-l { left: 0; translate: calc(var(--open) * -100%) 0; }
+  .leaf-r { right: 0; translate: calc(var(--open) * 100%) 0; }
+  img { position: absolute; max-width: none; user-select: none; }
+  .leaf img { top: 0; width: calc(var(--W) * var(--u)); height: 100%; }
+  .leaf-l img { right: 0; }
+  .leaf-r img { left: 0; }
+
+  /* the lamp's reflection: overlay lifts bright metal and leaves deep glass alone */
+  .light {
+    position: absolute; inset: -20% auto -20% 0; width: 30%;
+    translate: calc(var(--light) * 330% - 48%) 0; rotate: 12deg;
+    background: radial-gradient(closest-side, #ffedcf80, #ffedcf33 55%, transparent);
+    mix-blend-mode: overlay; pointer-events: none;
+  }
+  /* doors sit back in the wall: shade under the head and behind the lit jamb */
+  .reveal {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(#04161cb8, #04161c40 calc(9 * var(--u)), transparent calc(30 * var(--u))),
+      linear-gradient(90deg, #04161cb8, #04161c40 calc(10 * var(--u)), transparent calc(34 * var(--u))),
+      linear-gradient(270deg, #04161c80, transparent calc(9 * var(--u)));
+  }
+
+  .enter { position: absolute; inset: 0; outline-offset: -9px; }
+
+  .piece { overflow: hidden; pointer-events: none; }
+  .piece img { width: calc(var(--iw) * var(--u)); height: 100%; top: 0; }
+  .lintel-l, .lintel-r { bottom: calc((var(--T) + var(--H)) * var(--u)); height: calc(var(--L) * var(--u)); width: 50%; --iw: (var(--X) - var(--D)); }
+  .jamb-l, .jamb-r { height: calc(var(--H) * var(--u)); width: calc(50% - var(--half)); --iw: (var(--X) - var(--W)); }
+  .lintel-l, .jamb-l { left: 0; }
+  .lintel-r, .jamb-r { right: 0; }
+  .jamb-l img { right: 0; }
+  .jamb-r img { left: 0; }
+  .lintel-l img { right: calc(var(--half) - (var(--W) - var(--D)) * var(--u)); }
+  .lintel-r img { left: calc(var(--half) - (var(--W) - var(--D)) * var(--u)); }
+  .dial { bottom: calc((var(--T) + var(--H)) * var(--u)); height: calc(var(--L) * var(--u)); width: calc(2 * var(--D) * var(--u)); left: calc(50% - var(--D) * var(--u)); --iw: (2 * var(--D)); }
+  .sill { bottom: 0; height: calc(var(--T) * var(--u)); width: 100%; --iw: (2 * var(--X)); }
+  .sill img { left: 50%; translate: -50% 0; }
+  .dial-seat { --r: calc(var(--R) * var(--u)); left: calc(50% - var(--r)); bottom: calc((var(--T) + var(--H) + 10) * var(--u)); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>

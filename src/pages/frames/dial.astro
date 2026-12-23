@@ -1,0 +1,32 @@
+---
+// Style frame: the dial's two states, over light and dark art.
+import Dial from "../../components/Dial.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import plate from "../../assets/doors/wide-dial-2x.avif?url";
+const floors = 5;
+---
+
+<BaseLayout title="Frame: dial">
+  <main>
+    {["light", "dark", "busy"].map((art, i) => (
+      <section class={art}><Dial floors={floors} current={i * 2 + 1} /></section>
+    ))}
+    <div class="plates">
+      {[1, 2, 4].map((c) => (<div class="plate"><img src={plate} alt="" width="448" height="222" /><Dial state="large" floors={floors} current={c} /></div>))}
+    </div>
+    <section class="light"><Dial floors={7} current={4} /></section>
+  </main>
+</BaseLayout>
+
+<style>
+  :global(astro-dev-toolbar) { display: none; }
+  main { display: grid; gap: 1.5rem; padding-bottom: 2rem; background: #0b323c; }
+  section { height: 190px; }
+  .light { background: linear-gradient(#e6f5f3, #f6ecd8 60%, #fff8ea); }
+  .dark { background: linear-gradient(#0a2c36, #06212a); }
+  .busy { background: repeating-linear-gradient(62deg, #f6ecd8 0 22px, #23727e 22px 40px, #c8694a 40px 48px, #0a2c36 48px 80px); }
+  .plates { display: flex; flex-wrap: wrap; gap: 2rem; justify-content: center; }
+  .plate { position: relative; width: 448px; height: 222px; }
+  .plate :global(.dial) { --r: 194px; position: absolute; left: 30px; bottom: 10px; }
+  @media (max-width: 480px) { .plate { zoom: 0.8; } }
+</style>

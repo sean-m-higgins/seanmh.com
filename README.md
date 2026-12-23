@@ -1,36 +1,23 @@
-# Shared portfolio content
+# AI Art (version J)
 
-This branch is the canonical source for content and cross-version UI shared by
-the standalone portfolio versions. It is not deployed directly.
+Art made by Sean and Claude, shown on a ride down through a Chicago tower.
+Opt-in at `/?v=j-ai-art`. Design contract: `docs/design.md`.
 
-## Shared contract
-
-Keep these files byte-identical on `content`, `version/a-scroll`,
-`version/b-card`, and `version/c-terminal`:
-
-- `src/content/site.ts`
-- `src/content/experience.ts`
-- `src/assets/images/headshot.jpeg`
-- `src/components/VersionSwitcher.astro`
-- `src/styles/transitions.css`
-
-`src/content/projects.ts` is also canonical here, but only needs to exist on a
-version branch that consumes project data.
-
-Make shared changes here first. Commit them on `content`, then cherry-pick that
-commit into each consuming version branch and adapt only the version-specific
-rendering around the shared files. Do not edit a shared copy independently on a
-version branch.
-
-## Validation
-
-Use Node 22.12 or newer (see `.nvmrc`), then run:
+## Commands
 
 ```bash
 npm install
-npm run check
-npm run build
+npm run dev -- --port 4331
+npm run check && npm run build
+node scripts/shot.mjs <url> artifacts/<name>.png --w 375 --h 812   # screenshot
 ```
 
-The build validates the canonical content against the reference Astro page.
-Run the main branch's shared-file check after syncing all worktrees.
+`scripts/shot.mjs` lets at most two browsers run at once. `artifacts/`,
+`dev-plates/` (stand-in images for testing layouts) and `incoming/` are
+gitignored, so none of them can deploy.
+
+## Shared files
+
+`src/content/*.ts`, `src/assets/images/headshot.jpeg`,
+`src/components/VersionSwitcher.astro` and `src/styles/transitions.css` are
+edited on `content` only. The switcher is kept in sync but not rendered.

@@ -22,3 +22,11 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# review screenshots, and stand-in images used only to test layouts
+artifacts/
+dev-plates/
+/incoming/
+
+# the film's test pictures, videos and saved simulations: film/src makes them again
+/film/frames/

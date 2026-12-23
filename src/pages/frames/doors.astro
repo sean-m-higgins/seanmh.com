@@ -1,0 +1,18 @@
+---
+// Style frame: the opening. ?open=0.33 parts the leaves, ?light=0..1 moves the lamp.
+import Doors from "../../components/Doors.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Frame: doors">
+  <Doors floors={5} current={1}><div class="cab"></div></Doors>
+</BaseLayout>
+
+<script is:inline>
+  for (const [k, v] of new URLSearchParams(location.search)) if (k === "open" || k === "light") document.querySelector(".doors").style.setProperty(`--${k}`, v);
+</script>
+
+<style>
+  :global(astro-dev-toolbar) { display: none; }
+  .cab { height: 100%; background: radial-gradient(90% 80% at 50% 62%, #f6ecd8, #b9e3e3 34%, #4fa9b1 68%, #0f4752); }
+</style>

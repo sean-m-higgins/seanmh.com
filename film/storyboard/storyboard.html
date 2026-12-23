@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storyboard: the electrons of one prompt</title>
+<style>
+:root{--paper:#f3eee3;--ink:#1d2530;--soft:#5d6570;--line:#d5cdbc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 Charter,"Iowan Old Style",Georgia,serif}
+main{max-width:1080px;margin:auto;padding:56px 24px 96px}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.08;margin:0 0 12px;text-wrap:balance}
+h2{font-size:25px;margin:64px 0 12px} h3{font-size:23px;margin:0 0 6px;line-height:1.2}
+p{margin:0 0 10px;max-width:66ch} .lead{font-size:20px}
+.line{display:flex;height:34px;margin:28px 0 6px;border:1px solid var(--ink)}
+.line a{display:grid;place-items:center;color:var(--ink);text-decoration:none;border-left:1px solid var(--ink);font-size:14px}
+.line a:first-child{border:0}.line a.slow{background:var(--ink);color:var(--paper)}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;margin:16px 0}
+.key div{border-top:6px solid;padding-top:8px}
+.beat{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:28px;padding:32px 0;border-top:1px solid var(--line);align-items:start}
+canvas{width:100%;aspect-ratio:16/9;display:block;background:#0c1118}
+.meta,small{color:var(--soft);font-size:15px}
+.beat p{margin-bottom:8px;font-size:16px}
+@media(max-width:760px){.beat{grid-template-columns:1fr;gap:14px}}
+</style></head><body><main>
+<h1>The electrons of one prompt</h1>
+<p class="lead">Someone types a question. We fall into the chip, down to a single electron, and rise again until the answer begins. The answer is this film.</p>
+<p>About 92 seconds, widescreen, one unbroken camera move down and back up. It works in silence. The pictures below are rough sketches that show what happens and where; they are not the final look. You pick the look later, from three finished frames.</p>
+<nav class="line" id="line" aria-label="Timeline"></nav>
+<small>Each block is a scene, as wide as it is long. The dark block is the slow heart of the film.</small>
+<h2>What the light means</h2>
+<p>Nothing glows just to look pretty. There are three kinds of light, and they mean the same thing from start to finish.</p>
+<div class="key">
+<div style="border-color:#5fb4c4"><b>Cool light</b><br>Where the electrons are. Brighter means more of them, or more likely to be there.</div>
+<div style="border-color:#d9743a"><b>Warm light</b><br>Energy turning into heat. This is why chips get hot. Copper itself stays dull and brown.</div>
+<div style="border-color:#e9c96a"><b>One white-gold spark</b><br>A real particle of infrared light. Transistors give one off only rarely, so we see just one.</div>
+</div>
+<h2>Scene by scene</h2>
+<div id="beats"></div>
+<h2>Where we bend the truth</h2>
+<p><b>Time.</b> The slowest moment stretches a few dozen millionths of a billionth of a second into sixteen seconds. A small ruler in the corner shows the size we are at.</p>
+<p><b>Colour.</b> Electrons have no colour, and the real spark is infrared, which our eyes cannot see. We translate both.</p>
+<p><b>Number.</b> Nobody can draw every electron. In scene 4 we draw every one in a single channel, an estimated 100 to 200. After that you feel the numbers as light.</p>
+<p><b>The path.</b> No single electron travels from question to answer. Each small crowd nudges the next, so the camera follows the change.</p>
+<h2>For you to decide</h2>
+<p>1. Does the opening line sound like you? <i>show me the electrons it takes to answer this. i imagine it's a beautiful light show.</i></p>
+<p>2. Is <i>watch.</i> the right first word for the answer?</p>
+<p>3. Is there a scene you would make longer, shorter, or leave out?</p>
+</main>
+<script>
+const B=[
+["The question",7,"your hand","Your line is typed on near-black. It breaks into pieces, the pieces become numbers, and the numbers become rows of tiny on and off marks. We lean in.","A breath before the dive."],
+["The fall",10,"1 cm to 100 nm","We drop through the chip's copper wiring, layer under layer. Wide avenues become streets, then alleys, then threads.","Flying over a city at night, straight down."],
+["The held crowd",9,"100 nm","A bit in memory: a small crowd of electrons held in a cell. A door opens and part of the crowd spills onto a wire. The wire barely stirs, but it is enough to be noticed. Then the cell is refilled.","Holding your breath, then letting go."],
+["The gate",10,"60 nm","One transistor. Nothing crosses. Then the gate pulls, a channel forms in three thin sheets of silicon, and the crowd rushes in. We draw every electron.","A tide coming in."],
+["The wave",16,"40 nm","Time almost stops. One electron is not a dot but a wide, soft wave, gliding through more than ten thousand atoms as if they were not there. Then it meets one atom that does not belong, and ripples outward.","Silence. The reason to watch the film."],
+["The flip",8,"100 nm","We begin to rise. Two crowds face each other, each holding the other in place. A nudge, and the crowd changes sides. The bit has flipped, and it holds. Here, once, the white-gold spark.","A click. The first light."],
+["The ripple",7,"1 µm","One flip sets off the next. Changes run through the gates like falling dominoes, and two numbers become one.","Rhythm begins."],
+["The grid",9,"100 µm","Thousands of small multipliers work in step. Waves of light sweep from corner to corner, cross, and sweep again.","An orchestra joining in."],
+["The whole chip",10,"2 cm","The full light show. Every glow is energy at work: memory and logic answering each other, layer after layer, slow swells that never flash.","Awe."],
+["The first word",6,"your hand","The light settles. Out of all that work comes one small word. The cursor blinks, the word fades, and your question begins again.","The smallest ending."]];
+const total=B.reduce((a,b)=>a+b[1],0);
+let at=0,line="",html="";
+B.forEach(([n,d,size,what,feel],i)=>{
+ const f=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+ line+=`<a href="#b${i+1}" class="${i==4?"slow":""}" style="flex:${d}" title="${n}, ${d} seconds">${i+1}</a>`;
+ html+=`<section class="beat" id="b${i+1}"><canvas width="1280" height="720" role="img" aria-label="Sketch of scene ${i+1}: ${n}"></canvas><div><h3>${i+1}. ${n}</h3><p class="meta">${f(at)} to ${f(at+d)} · ${d} seconds · size of view: ${size}</p><p>${what}</p><p><i>${feel}</i></p></div></section>`;at+=d});
+document.getElementById("line").innerHTML=line;document.getElementById("beats").innerHTML=html;
+
+const W=1280,H=720,COOL="140,214,226",WARM="232,128,66",GOLD="255,232,170";
+const rng=s=>()=>((s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9|0),((s^s>>>13)>>>0)/4294967296);
+const gauss=R=>Math.sqrt(-2*Math.log(R()+1e-9))*Math.cos(6.2832*R());
+const dot=(c,x,y,r,col,a=1)=>{const g=c.createRadialGradient(x,y,0,x,y,r*4);g.addColorStop(0,`rgba(${col},${a})`);g.addColorStop(.25,`rgba(${col},${a*.45})`);g.addColorStop(1,`rgba(${col},0)`);c.fillStyle=g;c.fillRect(x-r*4,y-r*4,r*8,r*8)};
+const px=(c,f)=>{const im=c.createImageData(W,H);for(let y=0,k=0;y<H;y++)for(let x=0;x<W;x++,k+=4){const v=f(x,y);im.data[k]=v[0];im.data[k+1]=v[1];im.data[k+2]=v[2];im.data[k+3]=255}c.putImageData(im,0,0)};
+const mix=(cool,warm)=>[12+cool*140+warm*235,17+cool*200+warm*122,24+cool*205+warm*50];
+const type=(c,t,x,y,s,a=1)=>{c.font=`${s}px ui-monospace,Menlo,monospace`;c.fillStyle=`rgba(238,232,216,${a})`;c.fillText(t,x,y)};
+const D=[
+c=>{const R=rng(3);type(c,"show me the electrons it takes to answer this.",150,210,34);type(c,"i imagine it's a beautiful light show.",150,262,34);c.fillStyle="#eee8d8";c.fillRect(938,234,16,34);
+ for(let r=0;r<14;r++)for(let i=0;i<76;i++){const x=150+i*13+(r>8?gauss(R)*(r-8)*2:0),y=350+r*22+(r>8?gauss(R)*(r-8)*2:0),on=R()>.5;c.fillStyle=`rgba(${COOL},${(on?.85:.16)*(1-r/19)})`;c.fillRect(x,y,on?6:4,on?10:4)}},
+c=>{const R=rng(9);for(let l=0;l<11;l++){const k=Math.pow(.72,l),hw=(l?760:1400)*k,hh=(l?450:800)*k,cx=640+l*7,cy=360+l*3,w=46*k,g=120*k;
+  c.save();c.beginPath();c.rect(cx-hw,cy-hh,hw*2,hh*2);c.clip();c.fillStyle="#0c1118";c.fillRect(0,0,W,H);
+  for(let p=-14;p<15;p++){if(R()<.18)continue;const q=p*g+R()*g*.3,v=.95-l*.055;c.fillStyle=`rgb(${104*v},${74*v},${62*v})`;l%2?c.fillRect(cx+q,cy-hh,w,hh*2):c.fillRect(cx-hw,cy+q,hw*2,w);c.fillStyle=`rgba(190,160,140,${.4*v})`;l%2?c.fillRect(cx+q,cy-hh,w*.09,hh*2):c.fillRect(cx-hw,cy+q,hw*2,w*.09)}
+  c.restore();const e=c.createLinearGradient(cx-hw,cy-hh,cx-hw,cy-hh+60*k);e.addColorStop(0,"rgba(0,0,0,.85)");e.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=e;c.fillRect(cx-hw,cy-hh,hw*2,60*k);c.strokeStyle="rgba(0,0,0,.9)";c.lineWidth=14*k;c.strokeRect(cx-hw,cy-hh,hw*2,hh*2)}
+ dot(c,710,390,16,COOL,1)},
+c=>{const R=rng(5);c.strokeStyle="rgba(150,170,180,.5)";c.lineWidth=4;c.strokeRect(250,300,190,360);c.beginPath();c.moveTo(440,200);c.lineTo(1280,200);c.moveTo(440,280);c.lineTo(1280,280);c.stroke();c.clearRect(330,296,110,8);c.fillStyle="rgba(120,92,82,.9)";c.fillRect(350,130,120,52);
+ for(let i=0;i<420;i++)dot(c,262+R()*166,650-Math.pow(R(),1.5)*330,3,COOL,.75);
+ for(let i=0;i<120;i++){const t=R();dot(c,345+t*150+gauss(R)*18,300-t*62+gauss(R)*13,3,COOL,.8)}
+ for(let i=0;i<150;i++)dot(c,470+Math.pow(R(),1.7)*800,210+R()*60,3,COOL,.65)},
+c=>{const R=rng(7);for(let s=0;s<3;s++){const y=190+s*145;c.fillStyle="rgba(120,92,82,.45)";c.fillRect(430,y-40,420,130);c.fillStyle="#16202b";c.fillRect(140,y,1000,50)}
+ for(let i=0;i<180;i++){const s=i%3,t=Math.pow(R(),1.25);dot(c,430+t*420,199+s*145+R()*32,3.6,COOL,.95)}
+ for(let i=0;i<500;i++){const s=i%3,l=R()<.6;dot(c,l?145+R()*280:855+R()*280,197+s*145+R()*36,2.4,COOL,l?.5:.32)}
+ for(let s=0;s<3;s++){const g=c.createRadialGradient(850,215+s*145,0,850,215+s*145,90);g.addColorStop(0,`rgba(${WARM},.6)`);g.addColorStop(1,`rgba(${WARM},0)`);c.fillStyle=g;c.fillRect(760,125+s*145,180,180)}},
+c=>{const X=850,Y=330;px(c,(x,y)=>{const u=x-520,v=(y-370)*1.35,e=Math.exp(-(u*u/52000+v*v/36000)),rip=.62+.38*Math.cos(x*.16)*Math.cos(y*.115),d=Math.hypot(x-X,y-Y),sc=Math.exp(-d/210)*(.5+.5*Math.cos(d*.13-1))*Math.min(1,d/22),at=Math.pow(Math.max(0,Math.cos(x*.0785)*Math.cos(y*.0785+(Math.floor((x+20)/40)%2)*3.1416)),26)*.13;return mix(e*rip*.82+sc*.5+at,0)});dot(c,X,Y,8,"205,208,214",.9)},
+c=>{const R=rng(21);c.lineWidth=4;c.strokeStyle="rgba(150,170,180,.45)";c.beginPath();c.moveTo(430,250);c.bezierCurveTo(560,90,720,90,850,250);c.moveTo(850,470);c.bezierCurveTo(720,630,560,630,430,470);c.stroke();
+ for(const[x,n,a]of[[360,90,.6],[920,520,.8]]){c.beginPath();c.arc(x,360,150,0,7);c.stroke();for(let i=0;i<n;i++){const r=140*Math.sqrt(R()),t=6.283*R();dot(c,x+r*Math.cos(t),360+r*Math.sin(t),3,COOL,a)}}
+ for(let i=0;i<70;i++){const t=R();dot(c,470+t*330,400+Math.sin(t*3.14)*50+gauss(R)*9,2.6,COOL,.6)}dot(c,742,268,13,GOLD,1);dot(c,742,268,4,"255,255,255",1)},
+c=>{const R=rng(33);for(let i=0;i<17;i++)for(let j=0;j<9;j++){const x=80+i*70,y=70+j*72,d=i-(j*.9+3),lit=d<0?.28:d<2.2?1:.0;c.strokeStyle=`rgba(150,170,180,${lit?.4:.16})`;c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(x+70,y+(R()<.5?0:72));c.stroke();c.strokeRect(x-9,y-9,18,18);if(lit)dot(c,x,y,lit==1?11:5,COOL,lit);if(lit==1)dot(c,x+8,y+8,7,WARM,.5)}},
+c=>{for(let i=0;i<64;i++)for(let j=0;j<36;j++){const s=i+j,w=Math.exp(-Math.pow((s-34)/5,2))+.8*Math.exp(-Math.pow((s-70)/6,2)),v=.5*Math.exp(-Math.pow((i-j-20)/4,2));c.fillStyle=`rgba(${COOL},${.08+Math.min(1,w)*.85})`;c.fillRect(i*20+4,j*20+4,11,11);c.fillStyle=`rgba(${WARM},${v})`;c.fillRect(i*20+4,j*20+4,11,11)}},
+c=>{const R=rng(41),blk=[];for(let i=0;i<8;i++)for(let j=0;j<5;j++)blk.push([200+i*112,70+j*118,100,106,.25+.75*R(),R()*6.28]);px(c,()=>[12,17,24]);
+ for(const[x,y,w,h,e,p]of blk){for(let a=0;a<w;a+=5)for(let b=0;b<h;b+=5){const v=e*(.45+.55*Math.sin((a+b)*.055+p)**2)*(.75+.25*R());const m=e>.62;c.fillStyle=`rgba(${m?WARM:COOL},${v*.9})`;c.fillRect(x+a,y+b,4,4)}}
+ c.globalCompositeOperation="lighter";for(const[x,y,w,h,e]of blk)if(e>.5)dot(c,x+w/2,y+h/2,48,e>.62?WARM:COOL,.32);
+ for(const x of[60,1110])for(let j=0;j<4;j++){c.fillStyle=`rgba(${COOL},.3)`;for(let a=0;a<100;a+=5)for(let b=0;b<130;b+=5)if(R()<.6)c.fillRect(x+a,70+j*147+b,3,3)}c.globalCompositeOperation="source-over"},
+c=>{const R=rng(50);type(c,"watch.",150,372,40);c.fillStyle="#eee8d8";c.fillRect(306,340,18,40);for(let i=0;i<70;i++)dot(c,150+R()*180+Math.pow(R(),2)*700,372+gauss(R)*70,2,i%4?COOL:WARM,.28)}];
+document.querySelectorAll("canvas").forEach((el,i)=>{const c=el.getContext("2d");c.fillStyle="#0c1118";c.fillRect(0,0,W,H);D[i](c)});
+</script></body></html>

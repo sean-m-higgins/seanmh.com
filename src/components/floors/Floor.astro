@@ -1,0 +1,337 @@
+---
+// One floor: the artwork whole in its window, and the facade built round it.
+// Art and facade are separate elements so the building can move without the art.
+import type { ImageMetadata } from "astro";
+import { getImage } from "astro:assets";
+import { FLOORS } from "../../lib/floors/floors.mjs";
+import { numeralRect, plan } from "../../lib/floors/facade.mjs";
+
+interface Props {
+  floor: number;
+  /** The top floor: PH on its plate instead of a number. */
+  penthouse?: boolean;
+  /** Which facade was rendered for it: a piece's slug, or a stand-in. */
+  facade: string;
+  window?: "chicago" | "steel" | "court";
+  /** For links to this floor. */
+  id?: string;
+  title: string;
+  sentence?: string;
+  credit?: string;
+  alt: string;
+  art?: ImageMetadata;
+  /** The picture the facade was drawn for, when that is another one: its window is what the art hangs in. */
+  shape?: ImageMetadata;
+  /** Two details as [x, y] centre (0 to 1) and zoom relative to the main pane. */
+  details?: { x: number; y: number; zoom: number }[];
+  /** The first floor is behind the doors: fetch it at once. */
+  first?: boolean;
+}
+
+const { floor, penthouse = false, facade, window = "chicago", id = `floor-${floor}`, title, sentence, credit, alt, art, shape = art, details = [], first = false } = Astro.props;
+const mark = penthouse ? "PH" : floor;
+const KINDS = ["desk", "tab", "phone"] as const;
+type Kind = (typeof KINDS)[number];
+const files = import.meta.glob<{ default: ImageMetadata }>("/src/assets/floors/*.avif", { eager: true });
+const file = (name: string) => files[`/src/assets/floors/${name}.avif`]?.default;
+type Plan = ReturnType<typeof plan>;
+const standIn = FLOORS[facade as keyof typeof FLOORS];
+const ratio = shape ? shape.width / shape.height : standIn.ratio;
+const layout = Object.fromEntries(KINDS.map((kind) => [kind, plan(kind, standIn?.ratio ?? ratio, mark, window)])) as Record<Kind, Plan>;
+
+// The widths the pane needs, never the full picture; and how wide the pane is on the page.
+const widths = art ? [720, 1080, 1440, 1920, 2560].filter((w) => w < art.width) : [];
+const [aw, tw, pw] = KINDS.map((k) => layout[k].art[2]);
+const sizes = [
+  `(min-aspect-ratio: 11/10) max(min(${(aw / 14.4).toFixed(2)}vw, max(${(aw / 9).toFixed(2)}svh, ${Math.round(aw * 0.86)}px)), ${(aw / 20).toFixed(2)}vw)`,
+  `(min-width: 600px) ${((tw / layout.tab.w) * 100).toFixed(1)}vw`,
+  `${((pw / layout.phone.w) * 100).toFixed(1)}vw`,
+].join(", ");
+const big = art && (await getImage({ src: art, widths: widths.length ? widths : [art.width], format: "avif", quality: 70 }));
+const loading = first ? "eager" : "lazy";
+
+// Position for each layout as custom properties; CSS picks the set that applies.
+const at = (rect: (l: Plan) => number[]) =>
+  KINDS.flatMap((kind) => {
+    const [x, y, w, h] = rect(layout[kind]).map((n) => +n.toFixed(2));
+    return [`--${kind}-x:${x}`, `--${kind}-y:${y}`, `--${kind}-w:${w}`, `--${kind}-h:${h}`];
+  }).join(";");
+
+// Each sash is two panes with the metal meeting rail between them; the close-up
+// (src/pages/art) runs on behind the rail.
+const sash = (i: number, half: 0 | 1) => (l: Plan) => {
+  const [x, y, w, h] = l.sashes[i];
+  const rail = 4.5 * l.k;
+  // On the wide layout the details run a hair under the slim mullions.
+  const lip = l.kind === "desk" ? 0.8 : 0;
+  return [i ? x - lip : x, half ? y + h / 2 + rail : y, w + lip, h / 2 - rail];
+};
+const behind = (i: number, half: 0 | 1) => (l: Plan) => {
+  const cell = sash(i, half)(l), [, y, , h] = l.sashes[i];
+  return [0, y - cell[1], cell[2], h];
+};
+const size = KINDS.map((k) => `--${k}-sw:${layout[k].w};--${k}-sh:${layout[k].h}`).join(";");
+---
+
+<section class="floor" id={id} data-floor={floor} style={size} aria-labelledby={`${id}-title`}>
+  <figure class="stage">
+    <picture class="facade">
+      <source media="(min-aspect-ratio: 11/10)" srcset={file(`desk-${facade}`)?.src} />
+      <source media="(min-width: 600px)" srcset={file(`tab-${facade}`)?.src} />
+      <img src={file(`phone-${facade}`)?.src} alt="" {loading} decoding="async" fetchpriority={first ? "low" : undefined} />
+    </picture>
+    <picture class="numeral at" style={at((l) => numeralRect(l))}>
+      <source media="(min-aspect-ratio: 11/10)" srcset={file(`plate-desk-${mark}`)?.src} />
+      <source media="(min-width: 600px)" srcset={file(`plate-tab-${mark}`)?.src} />
+      <img src={file(`plate-phone-${mark}`)?.src} alt="" {loading} decoding="async" />
+    </picture>
+    <div class="pane at" style={at((l) => l.art)}>
+      {big ? <img src={big.src} srcset={big.srcSet.attribute} {sizes} width={art!.width} height={art!.height} {alt} {loading} decoding="async" fetchpriority={first ? "low" : undefined} /> : <p class="empty">Artwork to come</p>}
+      {/* A larger target for the pointer; the link on the plate is the one for everybody. */}
+      {big && <a href={art!.src} data-full={title} tabindex="-1" aria-hidden="true"></a>}
+    </div>
+    {
+      big && window === "court" && (
+        <div class="mirror at" style={at((l) => l.mirror!)} aria-hidden="true">
+          <img src={big.src} srcset={big.srcSet.attribute} {sizes} width={art!.width} height={art!.height} alt="" loading="lazy" decoding="async" />
+        </div>
+      )
+    }
+    {
+      big && window === "chicago" && standIn === undefined &&
+        details.map((_, i) =>
+          ([0, 1] as const).map((half) => (
+            <div class:list={["sash", "at"]} style={at(sash(i, half))} aria-hidden="true">
+              <picture>
+                <source media="(min-aspect-ratio: 11/10)" srcset={`/art/${id}-desk-${i}.avif`} />
+                <source media="(min-width: 600px)" srcset={`/art/${id}-tab-${i}.avif`} />
+                <img class="at" src={`/art/${id}-phone-${i}.avif`} alt="" style={at(behind(i, half))} {loading} decoding="async" />
+              </picture>
+            </div>
+          )),
+        )
+    }
+    <figcaption class="plate at" style={at((l) => l.text)}>
+      <h2 id={`${id}-title`} tabindex="-1"><span class="sr">{penthouse ? "Penthouse" : `Floor ${floor}`}: </span>{title}</h2>
+      {sentence && <p>{sentence}</p>}
+      <p class="credit">
+        {credit && <span>{credit}</span>}
+        {big && <a class="full" href={art!.src} data-full={title}>See it full size<span class="sr">: {title}</span></a>}
+      </p>
+    </figcaption>
+  </figure>
+</section>
+
+<style>
+  .floor {
+    /* --u is one drawing unit in real pixels. */
+    --sw: var(--phone-sw);
+    --sh: var(--phone-sh);
+    --u: calc(100vw / var(--phone-sw));
+    position: relative;
+    height: calc(var(--sh) * var(--u));
+    overflow: clip;
+    background: var(--lagoon);
+    view-timeline: --floor block;
+  }
+  .stage {
+    position: absolute;
+    inset: 0 auto 0 50%;
+    width: calc(var(--sw) * var(--u));
+    margin: 0;
+    translate: -50%;
+  }
+  .facade img {
+    position: absolute;
+    inset: 0 -1px;
+    width: calc(100% + 2px);
+    height: 100%;
+    max-width: none;
+  }
+  .at {
+    --x: var(--phone-x);
+    --y: var(--phone-y);
+    --w: var(--phone-w);
+    --h: var(--phone-h);
+    position: absolute;
+    left: calc(var(--x) * var(--u));
+    top: calc(var(--y) * var(--u));
+    width: calc(var(--w) * var(--u));
+    height: calc(var(--h) * var(--u));
+    max-width: none;
+  }
+  /* The number lies on the enamel of the plate; its edges melt into it. */
+  .numeral {
+    mask: linear-gradient(90deg, #0000, #000 4% 96%, #0000), linear-gradient(#0000, #000 4% 96%, #0000);
+    mask-composite: intersect;
+  }
+  .numeral img {
+    width: 100%;
+    height: 100%;
+  }
+  .pane,
+  .mirror,
+  .sash {
+    overflow: hidden;
+  }
+  .pane,
+  .sash {
+    background: var(--night);
+  }
+  .pane img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain; /* only matters in a borrowed window: whole, whatever its shape */
+  }
+  .sash img {
+    object-fit: cover;
+  }
+  .pane a {
+    position: absolute;
+    inset: 0;
+    cursor: zoom-in;
+  }
+  /* The polished floor in front of a piece in the light court. */
+  .mirror {
+    mask: linear-gradient(#000, #0000 92%);
+    opacity: 0.5;
+  }
+  .mirror img {
+    width: 100%;
+    height: auto;
+    transform: scaleY(-1);
+  }
+  @media (min-aspect-ratio: 11/10) {
+    /* seen from higher up, the floor and what it mirrors are foreshortened */
+    .mirror img {
+      height: 250%;
+    }
+  }
+  .empty {
+    display: grid;
+    height: 100%;
+    place-items: center;
+    color: var(--mist);
+  }
+  .plate {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: calc(4 * var(--u));
+    color: var(--cream);
+    /* Fired into the enamel: a hair of shade above, light below. */
+    text-shadow: 0 -1px 0 rgb(6 28 35 / 0.7), 0 1px 0 rgb(133 206 209 / 0.12);
+  }
+  h2 {
+    font-size: calc(27 * var(--u));
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.015em;
+  }
+  h2:focus {
+    outline: none;
+  }
+  p {
+    font-size: calc(15 * var(--u));
+    font-weight: 450;
+    line-height: 1.22;
+    letter-spacing: 0.015em;
+  }
+  .credit,
+  .full {
+    color: var(--brass-light);
+    font-weight: 600;
+  }
+  .credit {
+    display: flex;
+    gap: 1.4em;
+  }
+  /* As tall as a finger, without moving the words. */
+  .full {
+    position: relative;
+    text-decoration: underline;
+    text-decoration-color: rgb(243 217 160 / 0.45);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color var(--quick);
+  }
+  .full::after {
+    content: "";
+    position: absolute;
+    inset: -11px -10px;
+  }
+  .full:hover {
+    text-decoration-color: currentColor;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  @media (min-width: 600px) {
+    .floor {
+      --sw: var(--tab-sw);
+      --sh: var(--tab-sh);
+      --u: calc(100vw / var(--tab-sw));
+    }
+    .at {
+      --x: var(--tab-x);
+      --y: var(--tab-y);
+      --w: var(--tab-w);
+      --h: var(--tab-h);
+    }
+    h2 {
+      font-size: calc(35 * var(--u));
+    }
+    p {
+      font-size: calc(17 * var(--u));
+    }
+  }
+  @media (min-aspect-ratio: 11/10) {
+    .floor {
+      --sw: var(--desk-sw);
+      --sh: var(--desk-sh);
+      /* Fit the window to the screen, and never run out of building. */
+      --u: max(min(100vw / 1440, max(100svh / 900, min(0.86px, 100svh / 700))), 100vw / var(--desk-sw));
+    }
+    .at {
+      --x: var(--desk-x);
+      --y: var(--desk-y);
+      --w: var(--desk-w);
+      --h: var(--desk-h);
+    }
+    h2 {
+      font-size: calc(36 * var(--u));
+    }
+    p {
+      font-size: calc(17 * var(--u));
+    }
+  }
+
+  /* The sky slides off the glass as the car comes level: then the colours are the true ones. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .pane::after {
+        content: "";
+        position: absolute;
+        inset: 0 -60%;
+        background: linear-gradient(115deg, #0000 30%, #e6f5f352 41%, #e6f5f319 47%, #e6f5f347 52%, #e6f5f31d 61%, #0000 66%);
+        pointer-events: none;
+        /* longhands: the build would fold the timeline into the shorthand, which no browser reads */
+        animation-name: sheen;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: --floor;
+      }
+    }
+  }
+  @keyframes sheen {
+    0% { transform: translateX(-34%); }
+    34% { opacity: 1; }
+    47%, 53% { transform: translateX(0); opacity: 0; }
+    66% { opacity: 1; }
+    100% { transform: translateX(34%); }
+  }
+</style>

@@ -1,14 +1,9 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
-
-import tailwindcss from '@tailwindcss/vite';
-import sitemap from '@astrojs/sitemap';
+import { defineConfig } from "astro/config";
+import sitemap from "@astrojs/sitemap";
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://seanmh.com',
-  vite: {
-    plugins: [tailwindcss()]
-  },
-  integrations: [sitemap()]
+  site: "https://seanmh.com",
+  integrations: [sitemap()],
 });

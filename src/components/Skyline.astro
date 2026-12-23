@@ -1,0 +1,157 @@
+---
+// The composed still, and with JavaScript the moving picture (src/scripts/skyline). Layers and window positions for animation sit beside it
+// in src/assets/skyline; redraw everything with scripts/render-skyline.mjs.
+import { getImage } from "astro:assets";
+import desktop3840 from "../assets/skyline/desktop-3840.avif";
+import desktop2880 from "../assets/skyline/desktop-2880.avif";
+import desktop2560 from "../assets/skyline/desktop-2560.avif";
+import desktop1600 from "../assets/skyline/desktop-1600.avif";
+import phone1560 from "../assets/skyline/phone-1560.avif";
+import phone1170 from "../assets/skyline/phone-1170.avif";
+import phone780 from "../assets/skyline/phone-780.avif";
+import paper from "../assets/skyline/paper.webp";
+
+const srcset = (...sizes: ImageMetadata[]) => sizes.map((i) => `${i.src} ${i.width}w`).join(", ");
+// what shows while the layers load: small enough to come first. A browser that will not animate never asks for it.
+const light = (src: ImageMetadata, width: number) => getImage({ src, width, format: "avif", quality: 45 });
+const [lightDesktop, lightPhone] = await Promise.all([light(desktop1600, 960), light(phone780, 480)]);
+const upright = "(max-aspect-ratio: 1/1)";
+// for whom the still is the whole picture
+const only = (also = "") => ["(scripting: none)", "(prefers-reduced-motion: reduce)"].map((q) => also + q).join(", ");
+const alt =
+  "Ink drawing of Chicago at the start of dusk, seen from the air above the place where the river divides. " +
+  "Far off, a glowing gap opens on the lake between favourite towers gathered from all over the city: the Hancock, One Chicago, Trump Tower, " +
+  "One Bennett Park, Tribune Tower and 400 Lake Shore Drive on the left; the rippling Vista towers, gold-topped Carbide and Carbon, Aqua, " +
+  "77 West Wacker, the diamond-roofed Crain building and Willis Tower on the right. Low bridges cross the river one behind another, " +
+  "and just before the last a fountain on the left bank throws its water in a high arc across the river. " +
+  "On the left bank stand the white Wrigley Building with its clock, the two round towers of Marina City and the long limestone Merchandise Mart. " +
+  "A train crosses a red-brown steel bridge just below them. Nearer, the river turns both ways around two points of land. " +
+  "On the left, tall stepped Salesforce Tower rises behind dark Mies van der Rohe apartment towers and the red-brick Harold Washington Library, " +
+  "with owls and leaves on its green roof; between them is a farmers market with striped stalls and strings of lights. " +
+  "On the right, the green glass of 333 West Wacker curves with the street. Beyond it are the round, glass Thompson Center, " +
+  "Daley Plaza with its rust-coloured Picasso, and a basketball court on a roof. " +
+  "On the open water a red Chicago fire boat sprays two arcs among sailboats, yellow-roofed water taxis, a gravel barge and a rowing eight. " +
+  "At the lower left a five-piece punk band plays on a round concrete island. A second train leaves over a bridge at the lower right, " +
+  "where a three-legged tabby cat with a bob tail sits on an ivy-covered brick wall, watching it all.";
+---
+
+<figure class="skyline" style={`--paper: url(${paper.src})`}>
+  <picture>
+    <source data-still={upright} media={only(`${upright} and `)} srcset={srcset(phone780, phone1170, phone1560)} sizes="100vw" width={phone1560.width} height={phone1560.height} />
+    <source data-still="all" media={only()} srcset={srcset(desktop1600, desktop2560, desktop2880, desktop3840)} sizes="100vw" width={desktop3840.width} height={desktop3840.height} />
+    <source media={upright} srcset={lightPhone.src} width={phone1560.width} height={phone1560.height} />
+    <img src={lightDesktop.src} width={desktop3840.width} height={desktop3840.height} alt={alt} loading="lazy" decoding="async" />
+  </picture>
+  <div class="controls">
+    <button type="button" aria-label="Pause the moving picture" hidden>
+      <svg viewBox="0 0 44 44" aria-hidden="true">
+        <circle cx="22" cy="22" r="20.5" />
+        <path class="pause" d="M16.5 14.5h3.5v15h-3.5zM24 14.5h3.5v15h-3.5z" />
+        <path class="play" d="M17.5 13.5 31 22 17.5 30.5z" />
+      </svg>
+    </button>
+  </div>
+</figure>
+
+<script>
+  import { bringToLife } from "../scripts/skyline";
+  document.querySelectorAll<HTMLElement>(".skyline").forEach(bringToLife);
+</script>
+
+<style>
+  .skyline {
+    position: relative;
+    margin: 0;
+    background: var(--aqua);
+  }
+  img {
+    width: 100%;
+    height: auto;
+  }
+  /* The moving picture lies exactly on the still. The script adds it, so it is out of reach of scoped styles. */
+  .skyline > :global(canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* The button stays in the lower left corner of the window while the picture is there. */
+  .controls {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+  button {
+    position: sticky;
+    bottom: env(safe-area-inset-bottom);
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  button[hidden] {
+    display: none;
+  }
+  svg {
+    width: 28px;
+    fill: var(--ice);
+    transition: transform var(--quick) var(--ride);
+  }
+  circle {
+    fill: var(--night);
+    stroke: var(--brass);
+    stroke-width: 2.5;
+  }
+  button:hover svg {
+    transform: scale(1.08);
+  }
+  button:active svg {
+    transform: scale(0.96);
+  }
+  @media (min-width: 900px) {
+    button {
+      margin: 10px;
+    }
+    svg {
+      width: 34px;
+    }
+  }
+  .play,
+  .paused .pause {
+    display: none;
+  }
+  .paused .play {
+    display: inline;
+  }
+  /* Paper tooth over the whole print. */
+  .skyline::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--paper) 0 0 / 256px;
+    mix-blend-mode: overlay;
+    opacity: 0.32;
+    pointer-events: none;
+  }
+  /* Tablets held upright: less sky, same city. */
+  @media (max-aspect-ratio: 1/1) and (min-width: 600px) {
+    img,
+    .skyline > :global(canvas) {
+      object-fit: cover;
+      object-position: 50% 100%;
+    }
+    img {
+      aspect-ratio: 1170 / 2560;
+    }
+  }
+</style>

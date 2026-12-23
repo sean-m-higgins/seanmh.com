@@ -1,14 +1,259 @@
 ---
+// An elevator ride: doors, a floor for every piece (src/lib/floors/pieces.mjs),
+// the shaft between them, and the city at the bottom. Without JavaScript, or
+// with reduced motion, it is the same page to scroll through, doors first.
+import type { ImageMetadata } from "astro";
+import Canopy from "../components/Canopy.astro";
+import Dial from "../components/Dial.astro";
+import Doors from "../components/Doors.astro";
+import Floor from "../components/floors/Floor.astro";
+import Shaft from "../components/Shaft.astro";
+import Skyline from "../components/Skyline.astro";
+import Viewer from "../components/Viewer.astro";
+import { site } from "../content/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import Hero from "../components/Hero.astro";
-import About from "../components/About.astro";
-import Experience from "../components/Experience.astro";
-import Contact from "../components/Contact.astro";
+import { PIECES, floorOf } from "../lib/floors/pieces.mjs";
+
+const pictures = import.meta.glob<{ default: ImageMetadata }>("/src/assets/art/*.avif", { eager: true });
+const art = (slug: string) => pictures[`/src/assets/art/${slug}.avif`].default;
+const facades = import.meta.glob("/src/assets/floors/desk-*.avif");
+const drawn = (slug: string) => `/src/assets/floors/desk-${slug}.avif` in facades;
+const pieces = PIECES.map((p, i) => ({
+  ...p,
+  floor: floorOf(i),
+  art: art(p.slug),
+  // a piece without a window of its own yet borrows one of the same kind
+  facade: drawn(p.slug) ? p.slug : PIECES.find((o) => o.window === p.window && drawn(o.slug))!.slug,
+  credit: [p.year, p.model].filter(Boolean).join(" · "),
+}));
+const [first, ...rest] = pieces;
+const floors = pieces.length + 1;
+const stops = [{ href: "#skyline", name: "the river and the skyline" }, ...pieces.map((p) => ({ href: `#${p.slug}`, name: p.title })).reverse()];
+const links = [
+  { href: `mailto:${site.email}`, text: site.email },
+  { href: site.github, text: "GitHub" },
+  { href: site.linkedin, text: "LinkedIn" },
+];
 ---
 
-<BaseLayout title="Sean Higgins — Software Engineer">
-  <Hero />
-  <About />
-  <Experience />
-  <Contact />
+<BaseLayout title={`AI Art — ${site.name}`}>
+  <script is:inline slot="head">
+    // Before anything is painted: is there a ride, and does it start behind the doors?
+    (() => {
+      const root = document.documentElement;
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) root.dataset.ride = "";
+      let y = 0;
+      try { y = +sessionStorage.getItem("ride-y"); } catch {}
+      const again = performance.getEntriesByType("navigation")[0]?.type !== "navigate";
+      if (location.hash.length > 1 || (again && y > innerHeight)) root.dataset.inside = "";
+    })();
+  </script>
+  <a class="skip" href={`#${first.slug}`}>Skip to the art</a>
+  <div class="ride">
+    <div class="doorway"><Doors floors={floors} current={floors} stops={stops} enter={`#${first.slug}`} /></div>
+    <div class="bar"><Dial floors={floors} current={floors} stops={stops} /></div>
+    <main>
+      <div class="arrival">
+        <div class="level">
+          <Floor {...first} id={first.slug} shape={art(first.facade)} penthouse first />
+          <Shaft to={first.floor - 1} />
+        </div>
+      </div>
+      {rest.map((p) => (
+        <>
+          <Floor {...p} id={p.slug} shape={art(p.facade)} />
+          <Shaft to={p.floor - 1} />
+        </>
+      ))}
+      <Canopy />
+    </main>
+    <footer id="skyline" data-floor="1" aria-label="The river and the skyline" tabindex="-1">
+      <div class="city">
+        <Skyline />
+        <nav aria-label="Contact">
+          <ul>{links.map((l) => <li><a href={l.href}>{l.text}</a></li>)}</ul>
+        </nav>
+      </div>
+    </footer>
+  </div>
+  <Viewer />
 </BaseLayout>
+
+<script>
+  import { ride } from "../scripts/ride";
+  ride();
+</script>
+
+<style>
+  .skip {
+    position: fixed;
+    z-index: 5;
+    top: 8px;
+    left: 8px;
+    padding: 0.7em 1em;
+    border: 2px solid var(--brass);
+    background: var(--night);
+    color: var(--cream);
+    font-weight: 600;
+    transform: translateY(-200%);
+  }
+  .skip:focus {
+    transform: none;
+  }
+  .bar {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    /* it lies over the building, and takes no room of its own */
+    height: 0;
+  }
+  main {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+  }
+  main :global(.floor),
+  main :global(.shaft) {
+    pointer-events: auto;
+  }
+
+  /* The city stands still behind the tower until the tower has gone up out of sight. */
+  footer {
+    position: relative;
+    margin-top: -100svh;
+    scroll-margin-top: -100svh;
+    outline: none;
+  }
+  footer::after {
+    content: "";
+    display: block;
+    height: 100svh;
+  }
+  .city {
+    position: sticky;
+    top: 0;
+  }
+  /* A small enamel plate in the open sky: readable by day and at dusk. */
+  .city nav {
+    position: absolute;
+    z-index: 1;
+    top: 82px;
+    left: 50%;
+    translate: -50%;
+    border: 2px solid var(--brass);
+    background: var(--night);
+    box-shadow: 0 1px 0 #ffe9b866 inset, 0 3px 10px #0a2c3640;
+  }
+  ul {
+    display: flex;
+    margin: 0;
+    padding: 0 0.4rem;
+    list-style: none;
+  }
+  li a {
+    display: grid;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.7rem;
+    color: var(--cream);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  li a:hover {
+    color: var(--brass-light);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  li a:focus-visible {
+    outline-offset: -4px;
+  }
+
+  /* No parallax: the canopy hangs over the top of the sky, and all of it scrolls as one. */
+  @media (prefers-reduced-motion: reduce) {
+    main :global(.canopy) {
+      position: absolute;
+      top: 100%;
+      width: 100%;
+    }
+    footer {
+      margin-top: 0;
+      scroll-margin-top: 0;
+    }
+    footer::after {
+      content: none;
+    }
+    .city {
+      position: relative;
+    }
+    .city nav {
+      top: calc(33vw + 20px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) and (min-width: 600px) {
+    .city nav {
+      top: calc(16vw + 20px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) and (min-aspect-ratio: 11/10) {
+    .city nav {
+      top: calc(13vw + 12px);
+      left: 36%;
+    }
+  }
+
+  /* Nothing turns the needle without the ride script. */
+  @media (scripting: none) {
+    .bar :global([data-needle]),
+    .bar :global(.floor) {
+      display: none;
+    }
+    .bar :global(a[aria-current] .body) {
+      stroke: #d9ecea !important;
+      stroke-width: 4 !important;
+    }
+  }
+
+  /* The ride: the doors stand in front of the first floor, which waits until they are open and the car has come level. */
+  :global([data-ride]) .doorway {
+    position: fixed;
+    z-index: 2;
+    inset: 0 0 auto;
+    overflow: clip;
+  }
+  /* nothing between the leaves and the floor behind them */
+  :global([data-ride]) .doorway :global(:is(.doors, .opening)) {
+    background: none;
+  }
+  /* it stands still while the doors open: the glass is clear from the start */
+  :global([data-ride]) .level :global(.pane::after) {
+    content: none;
+  }
+  :global([data-ride]) .bar {
+    position: fixed;
+    inset: 0 0 auto;
+    transition: transform var(--standard) var(--ride), visibility var(--standard);
+  }
+  :global([data-ride]:not([data-inside])) .bar {
+    transform: translateY(-80px);
+    visibility: hidden;
+  }
+  :global([data-ride][data-inside]) .doorway {
+    visibility: hidden;
+  }
+  :global([data-ride]) .arrival {
+    --travel: 130svh;
+  }
+  :global([data-ride]) .arrival::after {
+    content: "";
+    display: block;
+    height: var(--travel);
+  }
+  :global([data-ride]) .level {
+    position: sticky;
+    top: 0;
+    transform-origin: 50% 0;
+  }
+</style>

@@ -1,0 +1,48 @@
+---
+// The foot of the tower: a fringe of terracotta that lifts off the skyline.
+import type { ImageMetadata } from "astro";
+import { CANOPY } from "../lib/floors/extras.mjs";
+
+const files = import.meta.glob<{ default: ImageMetadata }>("/src/assets/floors/canopy-*.avif", { eager: true });
+const file = (name: string) => files[`/src/assets/floors/${name}.avif`]?.default.src;
+const { desk, phone } = CANOPY;
+---
+
+<picture class="canopy" style={`--dw:${desk.w};--dh:${desk.h};--pw:${phone.w};--ph:${phone.h}`}>
+  <source media="(min-aspect-ratio: 11/10)" srcset={file("canopy-desk")} />
+  <img src={file("canopy-phone")} alt="" loading="lazy" decoding="async" />
+</picture>
+
+<style>
+  .canopy {
+    --u: max(100vw / 375, 100vw / var(--pw));
+    --w: var(--pw);
+    --h: var(--ph);
+    display: block;
+    position: relative;
+    height: calc(var(--h) * var(--u));
+    overflow: clip;
+    pointer-events: none;
+  }
+  img {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: calc(var(--w) * var(--u) + 2px);
+    height: 100%;
+    max-width: none;
+    translate: -50%;
+  }
+  @media (min-width: 600px) {
+    .canopy {
+      --u: calc(100vw / var(--pw));
+    }
+  }
+  @media (min-aspect-ratio: 11/10) {
+    .canopy {
+      --w: var(--dw);
+      --h: var(--dh);
+      --u: max(min(100vw / 1440, max(100svh / 900, min(0.86px, 100svh / 700))), 100vw / var(--dw));
+    }
+  }
+</style>

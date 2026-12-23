@@ -1,24 +1,22 @@
-# AGENTS.md — content
+# AGENTS.md — version/j-ai-art (AI Art)
 
-Canonical source for the files shared across versions. Not deployed; it renders a reference page that validates the shared content at build time.
+Art made by Sean and Claude, shown on an elevator ride down through a Chicago
+tower that ends at an animated skyline. Opt-in at `/?v=j-ai-art`, never the
+default. Pages project `seanmh-ai-art` (not created yet). Preview port 4331.
 
 ## Commands
 
 ```bash
+npm run dev -- --port 4331
 npm run check && npm run build
 ```
 
-## Contract
+## Notes
 
-- This is the **only** branch where shared files are edited. Change them here,
-  commit, then cherry-pick into each consuming branch (`sync-shared` skill).
-- The consuming branch list is `scripts/check-shared.mjs` on `main`; this
-  README lists only the original three and is out of date.
-- Facts about Sean (jobs, dates, projects, links) live in `src/content/*.ts`.
-  Never invent them; ask Sean.
-- New version branches are created from this branch.
-
-Wiki: `Architecture`, `Version-Switcher`.
+- Read `docs/design.md` before any design change.
+- Take screenshots with `scripts/shot.mjs`; it caps the browsers running at once.
+- `dev-plates/` holds stand-in images. They are gitignored and never deploy.
+- The project plan is `plans/ai-art-plan.html` on `main` until the work ships.
 
 ## Site rules (full map in AGENTS.md on `main`)
 
