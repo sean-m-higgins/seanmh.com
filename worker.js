@@ -34,6 +34,10 @@ const GAME = { name: 'd-3d-game', origin: 'https://seanmh-3d-game.pages.dev' };
 // never served by default.
 const GAME_2D = { name: 'e-2d-game', origin: 'https://seanmh-2d-game.pages.dev' };
 
+// Version J is the AI art gallery, an elevator ride. Opt-in like the games,
+// and never served by default.
+const AI_ART = { name: 'j-ai-art', origin: 'https://seanmh-ai-art.pages.dev' };
+
 // Path apps are public, durable bodies of content rather than preference-
 // selected homepages. The Worker owns each namespace before ?v=/cookie
 // resolution, strips the prefix at the dedicated Pages origin, and never lets
@@ -78,7 +82,7 @@ const CONTROL_ROUTES = new Map([
 
 // Everything the Worker will proxy when named explicitly (?v= or cookie).
 // Only DEFAULT_VERSION is ever served without being asked for.
-const ROUTABLE = [...VERSIONS, NEXUS, GAME, GAME_2D];
+const ROUTABLE = [...VERSIONS, NEXUS, GAME, GAME_2D, AI_ART];
 const COOKIE_NAME = 'pv';
 const COOKIE_OPTIONS = 'Path=/; Max-Age=1800; SameSite=Lax; Secure; HttpOnly';
 const DOCUMENT_CACHE_CONTROL = 'private, no-store';

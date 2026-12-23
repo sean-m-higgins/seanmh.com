@@ -200,6 +200,27 @@ test('e-2d-game is routable via ?v= but never randomly assigned', async (t) => {
   }
 });
 
+test('j-ai-art is served only when asked for, with its own assets', async (t) => {
+  const urls = [];
+  const restore = mockFetch(async (url) => {
+    urls.push(String(url));
+    return new Response('art');
+  });
+  t.after(restore);
+
+  const forced = await worker.fetch(request('/?v=j-ai-art', { headers: { Accept: 'text/html' } }));
+  assert.equal(forced.headers.get('X-Portfolio-Version'), 'j-ai-art');
+  assert.match(forced.headers.get('Set-Cookie'), /pv=j-ai-art/);
+  await worker.fetch(request('/art/ink-flow-desk-0.avif', { headers: { Cookie: 'pv=j-ai-art' } }));
+  assert.deepEqual(urls, [
+    'https://seanmh-ai-art.pages.dev/',
+    'https://seanmh-ai-art.pages.dev/art/ink-flow-desk-0.avif',
+  ]);
+
+  const plain = await worker.fetch(request('/', { headers: { Accept: 'text/html' } }));
+  assert.equal(plain.headers.get('X-Portfolio-Version'), 'a-scroll');
+});
+
 test('Blueprint owns /systems independently of version selection', async (t) => {
   const upstreamUrls = [];
   const restore = mockFetch(async (url) => {
