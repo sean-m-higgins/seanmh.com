@@ -15,6 +15,7 @@ Built 2026-12-22. `src/pages/index.astro` joins doors, floors, shaft and skyline
 - Full-size file: AVIF q82, because lower settings smooth the paper grain. In the page: q70, 2560 wide at most.
 - Contact links on a small enamel plate in the sky: the same contrast by day and at dusk.
 - The car levels only in the direction of travel.
+- Way back to the Nexus (Sean asked, 2026-12-23): `NexusButton.astro`, a call button with a small universe under glass. Always in the top right corner: large on the marble by the doors, small in the header. Pressed, its dark (`#05060e`, the Nexus background) opens over the page. A plain link without JavaScript or with reduced motion.
 
 ## Next
 - From Sean: year, model and one sentence for each piece; a check of titles and alt text.

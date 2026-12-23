@@ -6,6 +6,7 @@ import type { ImageMetadata } from "astro";
 import Canopy from "../components/Canopy.astro";
 import Dial from "../components/Dial.astro";
 import Doors from "../components/Doors.astro";
+import NexusButton from "../components/NexusButton.astro";
 import Floor from "../components/floors/Floor.astro";
 import Shaft from "../components/Shaft.astro";
 import Skyline from "../components/Skyline.astro";
@@ -49,6 +50,7 @@ const links = [
     })();
   </script>
   <a class="skip" href={`#${first.slug}`}>Skip to the art</a>
+  <NexusButton />
   <div class="ride">
     <div class="doorway"><Doors floors={floors} current={floors} stops={stops} enter={`#${first.slug}`} /></div>
     <div class="bar"><Dial floors={floors} current={floors} stops={stops} /></div>
